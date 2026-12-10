@@ -1,0 +1,94 @@
+﻿import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { createAdminClient } from '@/lib/supabase/admin';
+
+const registerSchema = z.object({
+  company_name: z.string().trim().min(2).max(120),
+  contact_name: z.string().trim().min(2).max(120),
+  license_number: z.string().trim().max(60).optional().or(z.literal('')),
+  phone: z.string().trim().min(10).max(30),
+  email: z.string().trim().email(),
+  password: z.string().min(6).max(128),
+  service_zips: z.array(z.string().trim().regex(/^33[012]\d{2}$/)).optional(),
+});
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const parsed = registerSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Datos de registro inválidos. Revisa correo, teléfono o contraseña.' },
+        { status: 400 }
+      );
+    }
+
+    const { company_name, contact_name, license_number, phone, email, password, service_zips } =
+      parsed.data;
+
+    const cleanPhone = phone.replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      return NextResponse.json(
+        { error: 'Ingresa un número telefónico válido de 10 dígitos.' },
+        { status: 400 }
+      );
+    }
+
+    const adminDb = createAdminClient();
+
+    const { data: authData, error: authError } = await adminDb.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: {
+        role: 'contractor',
+        company_name,
+        contact_name,
+      },
+    });
+
+    if (authError || !authData.user) {
+      return NextResponse.json(
+        { error: authError?.message || 'No se pudo crear la cuenta de acceso.' },
+        { status: 400 }
+      );
+    }
+
+    const userId = authData.user.id;
+
+    await adminDb.from('profiles').upsert(
+      {
+        id: userId,
+        email,
+        role: 'contractor',
+      },
+      { onConflict: 'id' }
+    );
+
+    const { error: profileError } = await adminDb.from('contractor_profiles').insert({
+      id: userId,
+      company_name,
+      contact_name,
+      license_number: license_number || null,
+      phone: cleanPhone,
+      email,
+      service_zips: service_zips ?? [],
+      is_verified: false,
+    });
+
+    if (profileError) {
+      return NextResponse.json(
+        { error: profileError.message || 'No se pudo guardar el perfil de la empresa.' },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({ ok: true, userId }, { status: 201 });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Error inesperado en el servidor' },
+      { status: 500 }
+    );
+  }
+}

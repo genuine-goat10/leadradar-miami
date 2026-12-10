@@ -1,0 +1,232 @@
+﻿'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { createClient } from '@/lib/supabase/client';
+import { useLanguage } from '@/components/LanguageProvider';
+import { BrandLogo } from '@/components/BrandLogo';
+import { Building2, Lock, Mail } from 'lucide-react';
+
+const LOGIN_COPY = {
+  es: {
+    subtitle: 'Panel de Inteligencia Comercial',
+    signInTitle: 'Iniciar sesión',
+    signUpTitle: 'Crear cuenta',
+    fullNameLabel: 'Nombre completo',
+    fullNamePlaceholder: 'Ej. Julio Camacho',
+    emailLabel: 'Correo electrónico',
+    passwordLabel: 'Contraseña',
+    processing: 'Procesando...',
+    signUpBtn: 'Registrarse',
+    signInBtn: 'Entrar al Panel',
+    signUpSuccess:
+      'Cuenta creada. Si tienes confirmación de email activa, revisa tu correo; si no, ya puedes iniciar sesión.',
+    toggleToSignIn: '¿Ya tienes cuenta? Inicia sesión',
+    toggleToSignUp: '¿Primera vez? Crea tu cuenta',
+    contractorPrompt: '¿Eres electricista o compañía eléctrica en Miami-Dade?',
+    contractorLink: 'Registra tu empresa aquí',
+    authError: 'Error de autenticación',
+  },
+  en: {
+    subtitle: 'Commercial Intelligence Platform',
+    signInTitle: 'Sign in',
+    signUpTitle: 'Create account',
+    fullNameLabel: 'Full name',
+    fullNamePlaceholder: 'e.g. Julio Camacho',
+    emailLabel: 'Email address',
+    passwordLabel: 'Password',
+    processing: 'Processing...',
+    signUpBtn: 'Sign up',
+    signInBtn: 'Sign in',
+    signUpSuccess:
+      'Account created. If email confirmation is enabled, check your inbox; otherwise you can sign in now.',
+    toggleToSignIn: 'Already have an account? Sign in',
+    toggleToSignUp: 'First time here? Create an account',
+    contractorPrompt: 'Are you an electrician or electrical company in Miami-Dade?',
+    contractorLink: 'Register your company here',
+    authError: 'Authentication error',
+  },
+} as const;
+
+export default function LoginPage() {
+  const router = useRouter();
+  const supabase = createClient();
+  const { lang, setLang } = useLanguage();
+  const t = LOGIN_COPY[lang];
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [fullName, setFullName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setMessage(null);
+    setLoading(true);
+
+    try {
+      if (isSignUp) {
+        const { error: signUpError } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: fullName || 'Usuario' },
+          },
+        });
+        if (signUpError) throw signUpError;
+        setMessage(t.signUpSuccess);
+        setIsSignUp(false);
+      } else {
+        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (signInError) throw signInError;
+
+        const role = signInData.user?.user_metadata?.role;
+        router.push(role === 'contractor' ? '/portal' : '/admin');
+        router.refresh();
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t.authError);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 space-y-6">
+        <div className="flex items-start justify-between gap-3">
+          <BrandLogo variant="light" compact subtitle={t.subtitle} />
+
+          <div className="inline-flex rounded-lg bg-slate-100 border border-slate-200 p-0.5 text-xs font-bold shrink-0">
+            <button
+              type="button"
+              onClick={() => setLang('es')}
+              className={`px-2.5 py-1 rounded-md transition ${
+                lang === 'es' ? 'bg-sky-600 text-white' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              ES
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('en')}
+              className={`px-2.5 py-1 rounded-md transition ${
+                lang === 'en' ? 'bg-sky-600 text-white' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              EN
+            </button>
+          </div>
+        </div>
+
+        <h2 className="text-lg font-bold text-slate-900">
+          {isSignUp ? t.signUpTitle : t.signInTitle}
+        </h2>
+
+        {error && (
+          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+            {error}
+          </div>
+        )}
+        {message && (
+          <div className="p-3 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 text-sm">
+            {message}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {isSignUp && (
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                {t.fullNameLabel}
+              </label>
+              <input
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
+                placeholder={t.fullNamePlaceholder}
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              {t.emailLabel}
+            </label>
+            <div className="relative">
+              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
+                placeholder="admin@leadradarmiami.com"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              {t.passwordLabel}
+            </label>
+            <div className="relative">
+              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
+                placeholder="••••••••"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 rounded-lg transition disabled:opacity-50"
+          >
+            {loading ? t.processing : isSignUp ? t.signUpBtn : t.signInBtn}
+          </button>
+        </form>
+
+        <div className="bg-sky-50/80 border border-sky-200/80 rounded-xl p-3.5 text-center space-y-1">
+          <p className="text-xs text-slate-700">{t.contractorPrompt}</p>
+          <Link
+            href="/register-contractor"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 hover:text-sky-800 underline"
+          >
+            <Building2 className="w-3.5 h-3.5" />
+            {t.contractorLink}
+          </Link>
+        </div>
+
+        <div className="text-center">
+          <button
+            type="button"
+            onClick={() => {
+              setIsSignUp(!isSignUp);
+              setError(null);
+            }}
+            className="text-xs text-slate-500 hover:text-slate-900 underline"
+          >
+            {isSignUp ? t.toggleToSignIn : t.toggleToSignUp}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
