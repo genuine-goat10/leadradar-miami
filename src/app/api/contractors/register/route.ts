@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
 
@@ -10,6 +10,7 @@ const registerSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(6).max(128),
   service_zips: z.array(z.string().trim().regex(/^33[012]\d{2}$/)).optional(),
+  terms_accepted: z.literal(true, { error: 'Debes aceptar los Términos de Servicio.' }),
 });
 
 export async function POST(request: NextRequest) {
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { company_name, contact_name, license_number, phone, email, password, service_zips } =
+    const { company_name, contact_name, license_number, phone, email, password, service_zips, terms_accepted } =
       parsed.data;
 
     const cleanPhone = phone.replace(/\D/g, '');
@@ -45,6 +46,9 @@ export async function POST(request: NextRequest) {
         role: 'contractor',
         company_name,
         contact_name,
+        terms_accepted,
+        terms_version: 'v1.1-ridgedev',
+        terms_accepted_at: new Date().toISOString(),
       },
     });
 

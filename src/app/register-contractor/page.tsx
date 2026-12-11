@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -34,6 +34,11 @@ const COPY = {
     submitting: 'Registrando empresa...',
     successTitle: '¡Empresa registrada!',
     successDesc: 'Iniciando sesión y llevándote al Portal de Contratistas...',
+    termsPrefix: 'Declaro que mi empresa mantiene licencias vigentes y seguro requerido, cumpliré las normas TCPA/DNC al contactar prospectos y acepto los',
+    termsLink: 'Términos de Servicio',
+    termsAnd: 'y la',
+    privacyLink: 'Política de Privacidad',
+    errTerms: 'Debes aceptar los Términos de Servicio y declaraciones de licencia para registrarte.',
     hasAccount: '¿Ya tienes cuenta?',
     signIn: 'Inicia sesión aquí',
   },
@@ -54,6 +59,11 @@ const COPY = {
     submitting: 'Registering company...',
     successTitle: 'Company registered!',
     successDesc: 'Signing you in and opening the Contractor Portal...',
+    termsPrefix: 'I certify that my company holds active required licenses and insurance, will comply with TCPA/DNC rules when contacting leads, and agree to the',
+    termsLink: 'Terms of Service',
+    termsAnd: 'and',
+    privacyLink: 'Privacy Policy',
+    errTerms: 'You must accept the Terms of Service and licensing representations to register.',
     hasAccount: 'Already have an account?',
     signIn: 'Sign in here',
   },
@@ -71,14 +81,21 @@ export default function RegisterContractorPage() {
   const [zipsRaw, setZipsRaw] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
     setErrorMsg(null);
+
+    if (!termsAccepted) {
+      setErrorMsg(t.errTerms);
+      return;
+    }
+
+    setLoading(true);
 
     const parsedZips = zipsRaw
       .split(',')
@@ -97,6 +114,7 @@ export default function RegisterContractorPage() {
           email,
           password,
           service_zips: parsedZips,
+          terms_accepted: termsAccepted,
         }),
       });
 
@@ -273,6 +291,26 @@ export default function RegisterContractorPage() {
                 />
               </div>
             </div>
+
+            <label className="flex items-start gap-2.5 rounded-xl bg-slate-950/80 border border-slate-800 p-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-slate-700 bg-slate-900 text-sky-500 focus:ring-sky-500"
+              />
+              <span className="text-[11px] text-slate-300 leading-relaxed">
+                {t.termsPrefix}{' '}
+                <Link href="/terms/leadradar" className="text-sky-400 underline hover:text-sky-300">
+                  {t.termsLink}
+                </Link>{' '}
+                {t.termsAnd}{' '}
+                <Link href="/privacy/leadradar" className="text-sky-400 underline hover:text-sky-300">
+                  {t.privacyLink}
+                </Link>
+                .
+              </span>
+            </label>
 
             {errorMsg && (
               <p className="text-xs text-red-400 bg-red-950/50 border border-red-800/60 rounded-lg p-3">
