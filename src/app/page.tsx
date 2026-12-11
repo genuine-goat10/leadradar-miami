@@ -1,4 +1,4 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 import { ShieldCheck, MapPin, Clock } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { PublicLeadForm } from '@/components/public/PublicLeadForm';
@@ -54,8 +54,27 @@ export default function HomePage() {
         <PublicLeadForm />
       </main>
 
-      <footer className="py-6 text-center text-xs text-slate-500 border-t border-slate-200 bg-white">
-        © {new Date().getFullYear()} LeadRadar Miami • Plataforma de Conexión Eléctrica en Miami-Dade County
+      <footer className="py-6 text-center text-xs text-slate-500 border-t border-slate-200 bg-white px-4">
+        <p>
+          © {new Date().getFullYear()} LeadRadar Miami • Operado por{" "}
+          <span className="font-semibold text-slate-700">Ridge Dev LLC</span> •
+          Plataforma de Conexión Eléctrica en Miami-Dade County
+        </p>
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-4">
+          <a
+            href="/privacy/leadradar"
+            className="font-medium text-slate-600 underline hover:text-slate-900"
+          >
+            Privacy Policy
+          </a>
+          <span>•</span>
+          <a
+            href="/terms/leadradar"
+            className="font-medium text-slate-600 underline hover:text-slate-900"
+          >
+            Terms of Service
+          </a>
+        </div>
       </footer>
     </div>
   );

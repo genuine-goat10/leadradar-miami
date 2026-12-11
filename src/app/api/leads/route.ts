@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import crypto from 'crypto';
 import { createClient } from '@/lib/supabase/server';
@@ -25,6 +25,7 @@ const createLeadSchema = z.object({
   street_address: z.string().optional(),
   authorized_contact_method: z.enum(['phone', 'sms', 'email', 'whatsapp', 'any']).default('phone'),
   consent_given: z.boolean().default(false),
+  consent_text_snapshot: z.string().optional(),
   source_type: z.enum(['web_form', 'manual']).default('web_form'),
 });
 
@@ -169,14 +170,20 @@ export async function POST(request: NextRequest) {
     });
 
     if (input.consent_given) {
+      const forwardedFor = request.headers.get('x-forwarded-for');
+      const clientIp =
+        (forwardedFor ? forwardedFor.split(',')[0].trim() : request.headers.get('x-real-ip')) ||
+        'local';
+
       await adminDb.from('consents').insert({
         lead_id: lead.id,
         consent_given: true,
-        disclosure_version: 'v1.0-mvp',
+        disclosure_version: 'v1.1-ridgedev',
         consent_text_snapshot:
-          'Autorizo a LeadRadar Miami a compartir mi solicitud con contratistas eléctricos verificados en Miami-Dade para recibir cotizaciones.',
+          input.consent_text_snapshot ||
+          'Autorizo a LeadRadar Miami (operado por Ridge Dev LLC) y a contratistas eléctricos independientes en Miami-Dade a contactarme respecto a mi solicitud.',
         channels: [input.authorized_contact_method],
-        ip_address: request.headers.get('x-forwarded-for') || 'local',
+        ip_address: clientIp,
         user_agent: request.headers.get('user-agent') || 'unknown',
       });
     }

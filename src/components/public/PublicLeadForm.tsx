@@ -1,6 +1,7 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { CheckCircle2, ShieldCheck, Zap, ArrowRight, ArrowLeft } from 'lucide-react';
 
 type Lang = 'es' | 'en';
@@ -48,7 +49,7 @@ const COPY = {
       any: 'Cualquiera',
     },
     consentLabel:
-      'Autorizo ser contactado por teléfono, mensaje de texto/SMS o WhatsApp respecto a mi solicitud de servicio eléctrico en Miami-Dade. Entiendo que no es una condición para comprar y que puedo revocar este consentimiento en cualquier momento.',
+      'Autorizo a LeadRadar Miami (operado por Ridge Dev LLC) y a contratistas eléctricos independientes en Miami-Dade a contactarme por llamada, SMS/texto o WhatsApp (incluyendo medios automatizados) respecto a mi solicitud. Entiendo que no es una condición para comprar y que puedo revocarlo en cualquier momento.',
     submit: 'Solicitar Cotización Gratis',
     submitting: 'Enviando solicitud...',
     successTitle: '¡Solicitud recibida con éxito!',
@@ -95,7 +96,7 @@ const COPY = {
       any: 'Any method',
     },
     consentLabel:
-      'I agree to be contacted by phone call, text/SMS, or WhatsApp regarding my electrical service request in Miami-Dade. I understand consent is not a condition of purchase and may be revoked at any time.',
+      'I agree to be contacted by LeadRadar Miami (operated by Ridge Dev LLC) and independent electrical contractors in Miami-Dade via phone call, SMS/text, or WhatsApp (including automated technology) regarding my request. I understand consent is not a condition of purchase and may be revoked at any time.',
     submit: 'Request Free Quote',
     submitting: 'Submitting request...',
     successTitle: 'Request received!',
@@ -443,15 +444,26 @@ export function PublicLeadForm() {
             </div>
           </div>
 
-          <label className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={consentGiven}
-              onChange={(e) => setConsentGiven(e.target.checked)}
-              className="mt-1 h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-600"
-            />
-            <span className="text-xs text-slate-600 leading-relaxed">{t.consentLabel}</span>
-          </label>
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={consentGiven}
+                onChange={(e) => setConsentGiven(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-600"
+              />
+              <span className="text-xs text-slate-600 leading-relaxed">{t.consentLabel}</span>
+            </label>
+            <div className="pl-7 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+              <Link href="/privacy/leadradar" className="underline hover:text-slate-800">
+                {lang === 'es' ? 'Política de Privacidad' : 'Privacy Policy'}
+              </Link>
+              <span>•</span>
+              <Link href="/terms/leadradar" className="underline hover:text-slate-800">
+                {lang === 'es' ? 'Términos de Servicio' : 'Terms of Service'}
+              </Link>
+            </div>
+          </div>
 
           <div className="flex items-center gap-3 pt-1">
             <button
