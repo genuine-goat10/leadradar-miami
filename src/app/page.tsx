@@ -56,7 +56,7 @@ export default function HomePage() {
 
       <footer className="py-6 text-center text-xs text-slate-500 border-t border-slate-200 bg-white px-4">
         <p>
-          © {new Date().getFullYear()} LeadRadar Miami • Operado por{" "}
+          © {new Date().getFullYear()} LeadRadar Miami • Operado por{' '}
           <span className="font-semibold text-slate-700">Ridge Dev LLC</span> •
           Plataforma de Conexión Eléctrica en Miami-Dade County
         </p>
