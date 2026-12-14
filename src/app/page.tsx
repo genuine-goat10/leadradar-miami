@@ -12,7 +12,7 @@ export default function HomePage() {
 
         <header className="relative z-10 border-b border-slate-800/80 backdrop-blur-md bg-slate-950/70">
           <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
-            <BrandLogo subtitle="Electricidad €¢ Miami-Dade County" />
+            <BrandLogo subtitle="Electricidad • Miami-Dade County" />
 
             <Link
               href="/login"
@@ -56,8 +56,8 @@ export default function HomePage() {
 
       <footer className="py-6 text-center text-xs text-slate-500 border-t border-slate-200 bg-white px-4">
         <p>
-          © {new Date().getFullYear()} LeadRadar Miami €¢ Operado por{' '}
-          <span className="font-semibold text-slate-700">Ridge Dev LLC</span> €¢
+          © {new Date().getFullYear()} LeadRadar Miami • Operado por{' '}
+          <span className="font-semibold text-slate-700">Ridge Dev LLC</span> •
           Plataforma de ConexiÃ³n ElÃ©ctrica en Miami-Dade County
         </p>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-4">
@@ -67,7 +67,7 @@ export default function HomePage() {
           >
             Privacy Policy
           </a>
-          <span>€¢</span>
+          <span>•</span>
           <a
             href="/terms/leadradar"
             className="font-medium text-slate-600 underline hover:text-slate-900"

@@ -237,7 +237,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
-                  placeholder="€¢€¢€¢€¢€¢€¢€¢€¢"
+                  placeholder="••••••••"
                 />
               </div>
             </div>

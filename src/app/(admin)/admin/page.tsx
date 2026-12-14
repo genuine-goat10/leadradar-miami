@@ -23,7 +23,7 @@ export default async function AdminDashboardPage() {
 
   const zipMap = new Map<string, number>();
   for (const l of allLeads) {
-    const label = [l.city, l.zip_code].filter(Boolean).join(' €¢ ') || 'Miami-Dade';
+    const label = [l.city, l.zip_code].filter(Boolean).join(' • ') || 'Miami-Dade';
     zipMap.set(label, (zipMap.get(label) ?? 0) + 1);
   }
   const topZips = Array.from(zipMap.entries())

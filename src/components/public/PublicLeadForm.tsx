@@ -16,7 +16,7 @@ function formatPhoneUS(raw: string): string {
 
 const COPY = {
   es: {
-    badge: 'Miami-Dade County €¢ Electricistas Licenciados',
+    badge: 'Miami-Dade County • Electricistas Licenciados',
     title: 'Cotiza tu trabajo elÃ©ctrico en Miami-Dade',
     subtitle: 'Completa este breve cuestionario y un electricista verificado se pondrÃ¡ en contacto contigo.',
     step1: '1. UbicaciÃ³n y Proyecto',
@@ -63,7 +63,7 @@ const COPY = {
     errConsent: 'Debes aceptar la autorizaciÃ³n de contacto para enviar tu solicitud.',
   },
   en: {
-    badge: 'Miami-Dade County €¢ Licensed Electricians',
+    badge: 'Miami-Dade County • Licensed Electricians',
     title: 'Get an electrical quote in Miami-Dade',
     subtitle: 'Complete this short form and a vetted local electrician will reach out to you.',
     step1: '1. Location & Project',
@@ -458,7 +458,7 @@ export function PublicLeadForm() {
               <Link href="/privacy/leadradar" className="underline hover:text-slate-800">
                 {lang === 'es' ? 'PolÃ­tica de Privacidad' : 'Privacy Policy'}
               </Link>
-              <span>€¢</span>
+              <span>•</span>
               <Link href="/terms/leadradar" className="underline hover:text-slate-800">
                 {lang === 'es' ? 'TÃ©rminos de Servicio' : 'Terms of Service'}
               </Link>

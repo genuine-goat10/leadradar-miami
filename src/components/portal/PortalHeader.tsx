@@ -9,14 +9,14 @@ import { Building2, CreditCard, LogOut, ShieldCheck } from 'lucide-react';
 
 const PORTAL_HEADER_COPY = {
   es: {
-    subtitle: 'Portal de Contratistas €¢ Electricidad',
+    subtitle: 'Portal de Contratistas • Electricidad',
     profileLink: 'Mi Empresa',
     billingLink: 'Planes',
     adminLink: 'Panel Admin',
     logout: 'Salir',
   },
   en: {
-    subtitle: 'Contractor Portal €¢ Electrical',
+    subtitle: 'Contractor Portal • Electrical',
     profileLink: 'My Company',
     billingLink: 'Plans',
     adminLink: 'Admin Panel',

@@ -71,7 +71,7 @@ export function WorkProofAuditCard({
           </h3>
           {completedAt && (
             <span className="text-[11px] text-emerald-700">
-              €¢ {new Date(completedAt).toLocaleString()}
+              • {new Date(completedAt).toLocaleString()}
             </span>
           )}
         </div>
