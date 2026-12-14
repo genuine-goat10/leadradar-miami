@@ -36,12 +36,12 @@ export async function PATCH(request: NextRequest) {
   const adminDb = createAdminClient();
   const { data: existing } = await adminDb
     .from('contractor_profiles')
-    .select('id, is_verified')
-    .eq('id', user.id)
+    .select('id, user_id, is_verified')
+    .eq('user_id', user.id)
     .maybeSingle();
 
   const payload = {
-    id: user.id,
+    user_id: user.id,
     company_name: parsed.data.company_name,
     contact_name: parsed.data.contact_name,
     license_number: parsed.data.license_number || null,
@@ -54,7 +54,7 @@ export async function PATCH(request: NextRequest) {
 
   const { error } = await adminDb
     .from('contractor_profiles')
-    .upsert(payload, { onConflict: 'id' });
+    .upsert(payload, { onConflict: 'user_id' });
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

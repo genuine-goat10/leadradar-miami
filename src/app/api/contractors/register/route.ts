@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
 
     const { error: profileError } = await adminDb.from('contractor_profiles').upsert(
       {
-        id: userId,
+        user_id: userId,
         company_name,
         contact_name,
         license_number: license_number || null,
@@ -81,8 +81,9 @@ export async function POST(request: NextRequest) {
         email,
         service_zips: service_zips ?? [],
         is_verified: false,
+        updated_at: new Date().toISOString(),
       },
-      { onConflict: 'id' }
+      { onConflict: 'user_id' }
     );
 
     if (profileError) {

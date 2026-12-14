@@ -12,7 +12,7 @@ export default async function AdminContractorsPage() {
     adminDb
       .from('contractor_profiles')
       .select(
-        'id, auth_user_id, company_name, contact_name, license_number, phone, email, service_zips, is_verified, subscription_status, monthly_claim_limit, created_at'
+        'id, user_id, company_name, contact_name, license_number, phone, email, service_zips, is_verified, subscription_status, monthly_claim_limit, created_at'
       )
       .order('created_at', { ascending: false }),
     adminDb
@@ -30,14 +30,14 @@ export default async function AdminContractorsPage() {
   }
 
   const enriched: AdminContractorItem[] = (contractors ?? []).map((c) => {
-    const userKey = String(c.auth_user_id ?? c.id);
+    const userKey = String(c.user_id ?? c.id);
     return {
       id: c.id,
-      company_name: c.company_name,
-      contact_name: c.contact_name,
-      license_number: c.license_number,
-      phone: c.phone,
-      email: c.email,
+      company_name: c.company_name ?? 'Sin nombre',
+      contact_name: c.contact_name ?? '—',
+      license_number: c.license_number ?? null,
+      phone: c.phone ?? '',
+      email: c.email ?? '',
       service_zips: c.service_zips ?? [],
       is_verified: Boolean(c.is_verified),
       subscription_status: c.subscription_status ?? 'inactive',
