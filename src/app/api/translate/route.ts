@@ -7,7 +7,7 @@ const translateSchema = z.object({
 });
 
 function detectSourceLang(text: string, targetLang: 'es' | 'en'): 'es' | 'en' {
-  const spanishHints = /[•¡]|\b(el|la|los|las|un|una|para|con|por|que|del|sin|luz|cable|panel|enchufe|corto|breaker|toma|corriente|casa|cuarto|cocina|no funciona|arreglar|instalar)\b/i;
+  const spanishHints = /[ • ]|\b(el|la|los|las|un|una|para|con|por|que|del|sin|luz|cable|panel|enchufe|corto|breaker|toma|corriente|casa|cuarto|cocina|no funciona|arreglar|instalar)\b/i;
   if (spanishHints.test(text)) {
     return targetLang === 'es' ? 'en' : 'es';
   }

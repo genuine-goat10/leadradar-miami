@@ -63,15 +63,15 @@ const STATUS_BADGE_STYLES: Record<string, string> = {
 const DASHBOARD_COPY = {
   es: {
     title: 'Dashboard Administrativo',
-    subtitle: 'Resumen operativo •••¬•‚¬• Miami-Dade County (Electricidad)',
+    subtitle: 'Resumen operativo  •  Miami-Dade County (Electricidad)',
     manageLeads: 'Gestionar Leads',
     statTotal: 'Total Leads',
     statTierA: 'Nivel A (Consentimiento)',
     statNew: 'Nuevos por revisar',
     statAvailable: 'DISPONIBILIDAD DE TRABAJOS',
     statPendingContractors: 'Contratistas por aprobar',
-    recentTitle: '•Æ•…•¡ltimos leads registrados',
-    emptyPrefix: 'A•Æ•n no hay leads registrados. Ve a ',
+    recentTitle: ' • ltimos leads registrados',
+    emptyPrefix: 'A • n no hay leads registrados. Ve a ',
     emptyLink: 'Leads Electricidad',
     emptySuffix: ' para crear tu primer lead de prueba.',
     tierLabel: 'Nivel',
@@ -83,7 +83,7 @@ const DASHBOARD_COPY = {
   },
   en: {
     title: 'Admin Dashboard',
-    subtitle: 'Operations overview •••¬•‚¬• Miami-Dade County (Electrical)',
+    subtitle: 'Operations overview  •  Miami-Dade County (Electrical)',
     manageLeads: 'Manage Leads',
     statTotal: 'Total Leads',
     statTierA: 'Tier A (Consent)',

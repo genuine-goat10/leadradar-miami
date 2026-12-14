@@ -17,7 +17,7 @@ const LOGIN_COPY = {
     forgotSubtitle: 'Ingresa tu correo y te enviaremos un enlace seguro para crear una nueva contrase•a.',
     fullNameLabel: 'Nombre completo',
     fullNamePlaceholder: 'Ej. Julio Camacho',
-    emailLabel: 'Correo electr•nico',
+    emailLabel: 'Correo electrónico',
     passwordLabel: 'Contrase•a',
     forgotLink: '•Olvidaste tu contrase•a?',
     sendResetBtn: 'Enviar enlace de recuperaci•n',
@@ -237,7 +237,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
-                  placeholder="••••••••"
+                  placeholder=" • "
                 />
               </div>
             </div>
