@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     if ((claimsThisMonth ?? 0) >= limit) {
       return NextResponse.json(
         {
-          error: `Alcanzaste el l • mite de ${limit} leads de tu plan este mes. Mejora tu plan para continuar.`,
+          error: `Alcanzaste el límite de ${limit} leads de tu plan este mes. Mejora tu plan para continuar.`,
           code: 'PLAN_LIMIT_REACHED',
           billingUrl: '/portal/billing',
         },
@@ -89,11 +89,11 @@ export async function POST(request: NextRequest) {
   }
 
   if (lead.status !== 'available') {
-    return NextResponse.json({ error: 'Este lead ya no est •  disponible' }, { status: 409 });
+    return NextResponse.json({ error: 'Este lead ya no está disponible' }, { status: 409 });
   }
 
   if (!lead.has_valid_consent) {
-    return NextResponse.json({ error: 'Lead bloqueado: sin consentimiento v • lido' }, { status: 403 });
+    return NextResponse.json({ error: 'Lead bloqueado: sin consentimiento válido' }, { status: 403 });
   }
 
   const { error: assignError } = await adminDb

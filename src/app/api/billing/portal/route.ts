@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     const { data: contractor } = await adminDb
       .from('contractor_profiles')
       .select('stripe_customer_id')
-      .or(`id.eq.${user.id},auth_user_id.eq.${user.id}`)
+      .or(`id.eq.${user.id},user_id.eq.${user.id}`)
       .maybeSingle();
 
     if (!contractor?.stripe_customer_id) {

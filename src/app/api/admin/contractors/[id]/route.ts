@@ -138,7 +138,7 @@ export async function DELETE(
 
   const { data: existing, error: fetchError } = await auth.adminDb
     .from('contractor_profiles')
-    .select('id, auth_user_id, email')
+    .select('id, user_id, email')
     .eq('id', id)
     .maybeSingle();
 
@@ -153,7 +153,7 @@ export async function DELETE(
   await auth.adminDb
     .from('lead_assignments')
     .delete()
-    .eq('contractor_user_id', existing.auth_user_id ?? id);
+    .eq('contractor_user_id', existing.user_id ?? id);
 
   const { error: deleteProfileError } = await auth.adminDb
     .from('contractor_profiles')
@@ -164,7 +164,7 @@ export async function DELETE(
     return NextResponse.json({ error: deleteProfileError.message }, { status: 500 });
   }
 
-  let authUserId = existing.auth_user_id as string | null;
+  let authUserId = existing.user_id as string | null;
   if (!authUserId && existing.email) {
     const { data: usersList } = await auth.adminDb.auth.admin.listUsers();
     const matched = usersList?.users?.find(
