@@ -1,5 +1,15 @@
+function resolveFromAddress(): string {
+  const raw = (process.env.NOTIFICATION_FROM_EMAIL ?? '')
+    .replace(/[\r\n"']/g, '')
+    .trim();
+  const isValid =
+    /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(raw) ||
+    /^[^<>]+<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>$/.test(raw);
+  return isValid ? raw : 'LeadRadar Miami <onboarding@resend.dev>';
+}
+
 function formatPhoneDisplay(raw?: string | null): string {
-  if (!raw) return '—';
+  if (!raw) return 'â€”';
   const digits = raw.replace(/\D/g, '');
   if (digits.length === 10) {
     return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
@@ -20,7 +30,7 @@ async function sendEmailViaResend({
   html: string;
 }) {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.NOTIFICATION_FROM_EMAIL || 'LeadRadar Miami <onboarding@resend.dev>';
+  const from = resolveFromAddress();
 
   if (!apiKey || to.length === 0) {
     console.log('[LeadRadar Notification - Preview]', { to, subject });
@@ -60,17 +70,17 @@ export async function notifyNewLeadReceived(payload: {
     return;
   }
 
-  const subject = `⚡ Nuevo Lead Nivel ${payload.tier} (${payload.score}/100) — ${payload.city}, FL ${payload.zipCode}`;
+  const subject = `âš¡ Nuevo Lead Nivel ${payload.tier} (${payload.score}/100) â€” ${payload.city}, FL ${payload.zipCode}`;
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
       <div style="background: #020617; color: #f8fafc; padding: 18px 22px; border-radius: 12px 12px 0 0;">
         <strong style="font-size: 16px;">Lead<span style="color: #38bdf8;">Radar</span> Miami</strong>
-        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">Nueva solicitud eléctrica recibida</p>
+        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">Nueva solicitud elÃ©ctrica recibida</p>
       </div>
       <div style="border: 1px solid #e2e8f0; border-top: none; padding: 22px; border-radius: 0 0 12px 12px;">
         <p style="margin: 0 0 12px;">
           <span style="background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: bold;">
-            Nivel ${payload.tier} • ${payload.score}/100 pts
+            Nivel ${payload.tier} â€¢ ${payload.score}/100 pts
           </span>
         </p>
         <h2 style="margin: 0 0 12px; font-size: 18px;">${payload.city}, FL ${payload.zipCode}</h2>
@@ -79,7 +89,7 @@ export async function notifyNewLeadReceived(payload: {
         </p>
         <ul style="list-style: none; padding: 0; margin: 16px 0; font-size: 14px; line-height: 1.7;">
           <li><strong>Cliente:</strong> ${payload.clientName}</li>
-          <li><strong>Teléfono:</strong> ${formatPhoneDisplay(payload.clientPhone)}</li>
+          <li><strong>TelÃ©fono:</strong> ${formatPhoneDisplay(payload.clientPhone)}</li>
           <li><strong>Urgencia:</strong> ${payload.urgency}</li>
         </ul>
         <a href="${appUrl}/admin/leads/${payload.leadId}" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 13px;">
@@ -109,12 +119,12 @@ export async function notifyLeadClaimed(payload: {
     ? `${payload.companyName} (${payload.contractorEmail})`
     : payload.contractorEmail;
 
-  const subject = `✅ Lead Reclamado — ${payload.city}, FL ${payload.zipCode}`;
+  const subject = `âœ… Lead Reclamado â€” ${payload.city}, FL ${payload.zipCode}`;
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
       <div style="background: #020617; color: #f8fafc; padding: 18px 22px; border-radius: 12px 12px 0 0;">
         <strong style="font-size: 16px;">Lead<span style="color: #38bdf8;">Radar</span> Miami</strong>
-        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">Asignación de oportunidad confirmada</p>
+        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">AsignaciÃ³n de oportunidad confirmada</p>
       </div>
       <div style="border: 1px solid #e2e8f0; border-top: none; padding: 22px; border-radius: 0 0 12px 12px;">
         <h2 style="margin: 0 0 10px; font-size: 18px;">Lead en ${payload.city}, FL ${payload.zipCode}</h2>
@@ -151,7 +161,7 @@ export async function notifyNewContractorRegistered(payload: {
       ? payload.serviceZips.join(', ')
       : 'Todo Miami-Dade';
 
-  const subject = `🏢 Nuevo Contratista por Aprobar — ${payload.companyName}`;
+  const subject = `ðŸ¢ Nuevo Contratista por Aprobar â€” ${payload.companyName}`;
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
       <div style="background: #020617; color: #f8fafc; padding: 18px 22px; border-radius: 12px 12px 0 0;">
@@ -163,7 +173,7 @@ export async function notifyNewContractorRegistered(payload: {
         <ul style="list-style: none; padding: 0; margin: 0 0 18px; font-size: 14px; line-height: 1.7;">
           <li><strong>Contacto:</strong> ${payload.contactName}</li>
           <li><strong>Licencia:</strong> ${payload.licenseNumber || 'No especificada'}</li>
-          <li><strong>Teléfono:</strong> ${formatPhoneDisplay(payload.phone)}</li>
+          <li><strong>TelÃ©fono:</strong> ${formatPhoneDisplay(payload.phone)}</li>
           <li><strong>Correo:</strong> ${payload.email}</li>
           <li><strong>Cobertura ZIP:</strong> ${zipsLabel}</li>
         </ul>
@@ -185,17 +195,17 @@ export async function notifyContractorApproved(payload: {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://leadradar-miami-main.vercel.app';
   if (!payload.email) return;
 
-  const subject = `✅ Tu cuenta en LeadRadar Miami ha sido aprobada`;
+  const subject = `âœ… Tu cuenta en LeadRadar Miami ha sido aprobada`;
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
       <div style="background: #020617; color: #f8fafc; padding: 18px 22px; border-radius: 12px 12px 0 0;">
         <strong style="font-size: 16px;">Lead<span style="color: #38bdf8;">Radar</span> Miami</strong>
-        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">Verificación de contratista completada</p>
+        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">VerificaciÃ³n de contratista completada</p>
       </div>
       <div style="border: 1px solid #e2e8f0; border-top: none; padding: 22px; border-radius: 0 0 12px 12px;">
-        <h2 style="margin: 0 0 10px; font-size: 18px;">¡Bienvenido, ${payload.companyName}!</h2>
+        <h2 style="margin: 0 0 10px; font-size: 18px;">Â¡Bienvenido, ${payload.companyName}!</h2>
         <p style="font-size: 14px; line-height: 1.6; margin: 0 0 16px;">
-          Hola ${payload.contactName}, hemos verificado el perfil de tu empresa. Ya puedes ingresar a tu portal para revisar solicitudes eléctricas disponibles en Miami-Dade County.
+          Hola ${payload.contactName}, hemos verificado el perfil de tu empresa. Ya puedes ingresar a tu portal para revisar solicitudes elÃ©ctricas disponibles en Miami-Dade County.
         </p>
         <a href="${appUrl}/login" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 13px;">
           Entrar al Portal de Contratistas
