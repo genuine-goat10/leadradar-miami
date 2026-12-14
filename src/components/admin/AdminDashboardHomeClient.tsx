@@ -17,7 +17,7 @@ interface AdminDashboardHomeProps {
 const DASHBOARD_COPY = {
   es: {
     title: 'Panel de Control  •  LeadRadar Miami',
-    subtitle: 'M•tricas en tiempo real de oportunidades el•ctricas, zonas de demanda y red de contratistas.',
+    subtitle: 'Métricas en tiempo real de oportunidades eléctricas, zonas de demanda y red de contratistas.',
     kpiTotal: 'Total Leads',
     kpiAvailable: 'Disponibilidad de Trabajos',
     kpiResolved: 'Resueltos (Closed Won)',

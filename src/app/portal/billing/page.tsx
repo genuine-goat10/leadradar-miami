@@ -10,14 +10,14 @@ import { Check, ArrowLeft, CreditCard, ShieldCheck } from 'lucide-react';
 const COPY = {
   es: {
     back: 'Volver al Portal de Leads',
-    title: 'SuscripCIÓN Mensual  •  Acceso a Leads',
-    subtitle: 'Elige el plan mensual para tu compa • a el•ctrica en Miami-Dade. Todos los planes incluyen 14 d • as de prueba gratuita y cancelaCIÓN en cualquier momento.',
+    title: 'Suscripción Mensual  •  Acceso a Leads',
+    subtitle: 'Elige el plan mensual para tu compañía eléctrica en Miami-Dade. Todos los planes incluyen 14 días de prueba gratuita y cancelación en cualquier momento.',
     perMonth: '/ mes',
-    trialNote: '14 d • as gratis  •  Cancela cuando quieras',
+    trialNote: '14 días gratis  •  Cancela cuando quieras',
     selectPlan: 'Activar este plan',
     redirecting: 'Conectando con Stripe...',
-    manageBilling: 'Administrar tarjeta o cancelar suscripCIÓN',
-    legalNote: 'Operado por Ridge Dev LLC. La suscripCIÓN otorga acceso a la plataforma tecnol•gica y directorio de solicitudes; no constituye comiSIÓN ni garant • a de adjudicaCIÓN de obra.',
+    manageBilling: 'Administrar tarjeta o cancelar suscripción',
+    legalNote: 'Operado por Ridge Dev LLC. La suscripción otorga acceso a la plataforma tecnológica y directorio de solicitudes; no constituye comisión ni garantía de adjudicación de obra.',
   },
   en: {
     back: 'Back to Lead Portal',

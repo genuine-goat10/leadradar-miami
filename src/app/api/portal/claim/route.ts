@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
 
     if (!profileCheck || !profileCheck.is_verified) {
       return NextResponse.json(
-        { error: 'Tu empresa a•n est• pendiente de verificaCIÓN por el administrador.' },
+        { error: 'Tu empresa aún está pendiente de verificación por el administrador.' },
         { status: 403 }
       );
     }
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     if (!hasActiveSub) {
       return NextResponse.json(
         {
-          error: 'Necesitas una suscripCIÓN mensual activa para reclamar leads.',
+          error: 'Necesitas una suscripción mensual activa para reclamar leads.',
           code: 'SUBSCRIPTION_REQUIRED',
           billingUrl: '/portal/billing',
         },
