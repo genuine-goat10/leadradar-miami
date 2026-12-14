@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  MessageCircle,
   Phone,
   ShieldCheck,
   Sparkles,
@@ -20,6 +21,18 @@ function formatPhoneDisplay(raw?: string | null): string {
     return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
   }
   return raw;
+}
+
+function buildWhatsappApprovalUrl(phone: string, companyName: string, contactName: string): string | null {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length < 10) return null;
+  const fullNumber = digits.length === 10 ? `1${digits}` : digits;
+  const msg =
+    `Hola ${contactName}, tu empresa *${companyName}* ya fue verificada y aprobada en *LeadRadar Miami* (Ridge Dev LLC). ` +
+    `Ya puedes iniciar sesión y reclamar oportunidades eléctricas en Miami-Dade aquí: https://leadradar-miami-main.vercel.app/portal\n\n` +
+    `Hi ${contactName}, your company *${companyName}* is now verified and approved on *LeadRadar Miami*. ` +
+    `Sign in anytime to claim Miami-Dade electrical leads: https://leadradar-miami-main.vercel.app/portal`;
+  return `https://wa.me/${fullNumber}?text=${encodeURIComponent(msg)}`;
 }
 
 export interface AdminContractorItem {
@@ -65,6 +78,7 @@ const COPY = {
     leadsThisMonth: 'leads este mes',
     approve: 'Aprobar',
     revoke: 'Revocar',
+    notifyWa: 'WhatsApp',
     grantComp: 'Activar acceso',
     revokeComp: 'Pausar acceso',
     delete: 'Eliminar',
@@ -98,6 +112,7 @@ const COPY = {
     leadsThisMonth: 'leads this month',
     approve: 'Approve',
     revoke: 'Revoke',
+    notifyWa: 'WhatsApp',
     grantComp: 'Grant access',
     revokeComp: 'Pause access',
     delete: 'Delete',
@@ -248,6 +263,7 @@ export function AdminContractorsClient({
                   const hasAccess = subStatus === 'active' || subStatus === 'trialing';
                   const limit = c.monthly_claim_limit ?? 8;
                   const used = c.claims_this_month ?? 0;
+                  const waUrl = buildWhatsappApprovalUrl(c.phone, c.company_name, c.contact_name);
 
                   return (
                     <tr key={c.id} className="hover:bg-slate-50">
@@ -323,6 +339,19 @@ export function AdminContractorsClient({
                             <ShieldCheck className="w-3.5 h-3.5" />
                             {c.is_verified ? t.revoke : t.approve}
                           </button>
+
+                          {c.is_verified && waUrl && (
+                            <a
+                              href={waUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              title="Enviar aviso de aprobación por WhatsApp"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              {t.notifyWa}
+                            </a>
+                          )}
 
                           <button
                             type="button"

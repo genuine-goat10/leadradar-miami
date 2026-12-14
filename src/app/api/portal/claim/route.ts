@@ -22,8 +22,8 @@ export async function POST(request: NextRequest) {
 
   const { data: contractor } = await adminDb
     .from('contractor_profiles')
-    .select('id, company_name, subscription_status, monthly_claim_limit')
-    .or(`id.eq.${user.id},auth_user_id.eq.${user.id}`)
+    .select('id, user_id, company_name, subscription_status, monthly_claim_limit')
+    .eq('user_id', user.id)
     .maybeSingle();
 
   const enforceBilling = process.env.BILLING_ENFORCEMENT_ENABLED === 'true';
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
     if (!hasActiveSub) {
       return NextResponse.json(
         {
-          error: 'Necesitas una suscripciÃƒÆ’Ã‚Â³n mensual activa para reclamar leads.',
+          error: 'Necesitas una suscripción mensual activa para reclamar leads.',
           code: 'SUBSCRIPTION_REQUIRED',
           billingUrl: '/portal/billing',
         },
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
     if ((claimsThisMonth ?? 0) >= limit) {
       return NextResponse.json(
         {
-          error: `Alcanzaste el lÃƒÆ’Ã‚Â­mite de ${limit} leads de tu plan este mes. Mejora tu plan para continuar.`,
+          error: `Alcanzaste el límite de ${limit} leads de tu plan este mes. Mejora tu plan para continuar.`,
           code: 'PLAN_LIMIT_REACHED',
           billingUrl: '/portal/billing',
         },
@@ -77,11 +77,11 @@ export async function POST(request: NextRequest) {
   }
 
   if (lead.status !== 'available') {
-    return NextResponse.json({ error: 'Este lead ya no estÃƒÆ’Ã‚Â¡ disponible' }, { status: 409 });
+    return NextResponse.json({ error: 'Este lead ya no está disponible' }, { status: 409 });
   }
 
   if (!lead.has_valid_consent) {
-    return NextResponse.json({ error: 'Lead bloqueado: sin consentimiento vÃƒÆ’Ã‚Â¡lido' }, { status: 403 });
+    return NextResponse.json({ error: 'Lead bloqueado: sin consentimiento válido' }, { status: 403 });
   }
 
   const { error: assignError } = await adminDb
@@ -92,16 +92,30 @@ export async function POST(request: NextRequest) {
     });
 
   if (assignError) {
+    const isDuplicate =
+      assignError.code === '23505' ||
+      /duplicate key|unique constraint/i.test(assignError.message || '');
     return NextResponse.json(
-      { error: 'El lead ya fue reclamado por otro contratista' },
-      { status: 409 }
+      {
+        error: isDuplicate
+          ? 'El lead ya fue reclamado por otro contratista'
+          : `Error al asignar lead: ${assignError.message}`,
+      },
+      { status: isDuplicate ? 409 : 500 }
     );
   }
 
-  await adminDb
+  const { error: updateLeadError } = await adminDb
     .from('leads')
     .update({ status: 'assigned', updated_at: new Date().toISOString() })
     .eq('id', leadId);
+
+  if (updateLeadError) {
+    return NextResponse.json(
+      { error: `Asignado, pero no se pudo actualizar el estado del lead: ${updateLeadError.message}` },
+      { status: 500 }
+    );
+  }
 
   await adminDb.from('lead_activity').insert({
     lead_id: leadId,
@@ -119,7 +133,7 @@ export async function POST(request: NextRequest) {
       city: lead.city,
       zipCode: lead.zip_code,
       contractorEmail: user.email,
-      companyName: contractor?.company_name,
+      companyName: contractor?.company_name ?? undefined,
     });
   }
 

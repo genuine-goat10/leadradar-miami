@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/components/LanguageProvider';
 import { ClaimLeadButton } from '@/components/portal/ClaimLeadButton';
+import { CompleteWorkBox } from '@/components/portal/CompleteWorkBox';
+import { ContractorAnalyticsCharts } from '@/components/portal/ContractorAnalyticsCharts';
 import {
   MapPin,
   Clock,
@@ -19,7 +21,7 @@ import {
 } from 'lucide-react';
 
 function formatPhoneDisplay(raw?: string | null): string {
-  if (!raw) return '—';
+  if (!raw) return '';
   const digits = raw.replace(/\D/g, '');
   if (digits.length === 10) {
     return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
@@ -68,11 +70,15 @@ const PORTAL_COPY = {
   es: {
     planLabel: 'Plan actual',
     statusActive: 'Activa',
-    statusTrialing: 'Prueba / Cortesía',
-    statusInactive: 'Sin suscripción activa',
+    statusTrialing: 'Prueba / Cortesia',
+    statusInactive: 'Sin suscripcion activa',
     monthlyUsage: 'Consumo mensual de leads',
     unlimited: 'Ilimitado',
-    managePlan: 'Planes y facturación',
+    managePlan: 'Planes y facturacion',
+    verifiedBannerTitle: 'Empresa Verificada en LeadRadar Miami',
+    verifiedBannerBody: 'Tu cuenta esta aprobada para reclamar oportunidades electricas en Miami-Dade.',
+    pendingBannerTitle: 'Cuenta en revision de verificacion',
+    pendingBannerBody: 'Nuestro equipo esta verificando tu licencia. Asegurate de tener tus datos al dia en Mi Empresa.',
     availableTitle: 'Oportunidades Disponibles en Miami-Dade',
     availableSubtitle:
       'Leads verificados con consentimiento. Los datos de contacto se desbloquean al reclamar el lead.',
@@ -81,24 +87,24 @@ const PORTAL_COPY = {
     onlyMyZips: 'Solo mis ZIPs',
     emptyAvailablePrefix: 'No hay leads disponibles en este momento. Publica un lead como ',
     emptyAvailableBold: 'Available',
-    emptyAvailableSuffix: ' desde el Panel Admin para verlo aquí.',
+    emptyAvailableSuffix: ' desde el Panel Admin para verlo aqui.',
     emptyFiltered: 'No hay oportunidades que coincidan con los filtros seleccionados.',
     tierPrefix: 'Nivel',
     ptsSuffix: 'pts',
     protectedContact: 'Contacto protegido',
     claimedSectionTitle: 'Mis Leads Reclamados',
     claimedSectionSubtitle: 'Contactos desbloqueados listos para cotizar.',
-    emptyClaimed: 'Aún no has reclamado ningún lead.',
+    emptyClaimed: 'Aun no has reclamado ningun lead.',
     claimedBadge: 'Reclamado',
     defaultClient: 'Cliente',
-    preferredMethod: 'Método preferido',
+    preferredMethod: 'Metodo preferido',
     clientLang: 'Idioma',
     callNow: 'Llamar ahora',
     openWhatsapp: 'Abrir WhatsApp',
     translateBtn: 'Traducir',
     translating: 'Traduciendo...',
     hideTranslation: 'Ocultar',
-    translatedBadge: 'Traducción (ES)',
+    translatedBadge: 'Traduccion (ES)',
   },
   en: {
     planLabel: 'Current plan',
@@ -108,6 +114,10 @@ const PORTAL_COPY = {
     monthlyUsage: 'Monthly lead usage',
     unlimited: 'Unlimited',
     managePlan: 'Plans & billing',
+    verifiedBannerTitle: 'Verified Company on LeadRadar Miami',
+    verifiedBannerBody: 'Your account is approved to claim electrical opportunities across Miami-Dade.',
+    pendingBannerTitle: 'Account pending verification',
+    pendingBannerBody: 'Our team is reviewing your license. Make sure your details are complete under My Company.',
     availableTitle: 'Available Opportunities in Miami-Dade',
     availableSubtitle:
       'Verified leads with documented consent. Contact details unlock once you claim a lead.',
@@ -181,6 +191,9 @@ export interface PortalClaimedLead extends PortalAvailableLead {
 
 export interface PortalAssignmentItem {
   assigned_at: string;
+  completion_notes?: string | null;
+  completion_photo_url?: string | null;
+  completed_at?: string | null;
   leads: PortalClaimedLead | PortalClaimedLead[] | null;
 }
 
@@ -300,8 +313,59 @@ export function ContractorPortalClient({
   const isUnlimited = claimLimit >= 9999;
   const usagePercent = isUnlimited ? 15 : Math.min(100, Math.round((usedClaims / Math.max(claimLimit, 1)) * 100));
 
+    const completedCount = myAssignments.filter((item) => Boolean(item.completed_at)).length;
+  const urgencyBreakdown = useMemo(() => {
+    const counts = { emergency: 0, this_week: 0, this_month: 0, flexible: 0 };
+    const allItems = [
+      ...availableLeads,
+      ...myAssignments
+        .map((a) => (Array.isArray(a.leads) ? a.leads[0] : a.leads))
+        .filter((l): l is NonNullable<typeof l> => Boolean(l)),
+    ];
+    for (const item of allItems) {
+      if (item.urgency === 'emergency') counts.emergency += 1;
+      else if (item.urgency === 'this_week') counts.this_week += 1;
+      else if (item.urgency === 'this_month') counts.this_month += 1;
+      else counts.flexible += 1;
+    }
+    return counts;
+  }, [availableLeads, myAssignments]);
+
   return (
     <div className="space-y-10">
+      <ContractorAnalyticsCharts
+        availableCount={availableLeads.length}
+        claimedCount={myAssignments.length}
+        completedCount={completedCount}
+        claimsThisMonth={usedClaims}
+        monthlyLimit={claimLimit}
+        urgencyBreakdown={urgencyBreakdown}
+      />
+            {billingSummary && (
+        <div
+          className={`rounded-xl p-4 border flex items-start gap-3 ${
+            billingSummary.isVerified
+              ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
+              : 'bg-amber-50/80 border-amber-200 text-amber-950'
+          }`}
+        >
+          <CheckCircle2
+            className={`w-5 h-5 shrink-0 mt-0.5 ${
+              billingSummary.isVerified ? 'text-emerald-600' : 'text-amber-600'
+            }`}
+          />
+          <div className="text-xs space-y-0.5">
+            <p className="font-bold">
+              {billingSummary.companyName ? `${billingSummary.companyName} - ` : ''}
+              {billingSummary.isVerified ? t.verifiedBannerTitle : t.pendingBannerTitle}
+            </p>
+            <p className="text-slate-700">
+              {billingSummary.isVerified ? t.verifiedBannerBody : t.pendingBannerBody}
+            </p>
+          </div>
+        </div>
+      )}
+
       {billingSummary && (
         <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5">
@@ -432,7 +496,7 @@ export function ContractorPortalClient({
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-900">
-                        {t.tierPrefix} {lead.tier} • {lead.score} {t.ptsSuffix}
+                        {t.tierPrefix} {lead.tier}  {lead.score} {t.ptsSuffix}
                       </span>
                       <span className="text-xs uppercase font-semibold text-slate-500">
                         {lead.preferred_language}
@@ -523,7 +587,7 @@ export function ContractorPortalClient({
                       </p>
                     )}
                     <p className="text-xs text-slate-500 pt-1">
-                      {t.preferredMethod}: <strong>{methodText}</strong> • {t.clientLang}:{' '}
+                      {t.preferredMethod}: <strong>{methodText}</strong>  {t.clientLang}:{' '}
                       <strong className="uppercase">{lead.preferred_language}</strong>
                     </p>
                   </div>

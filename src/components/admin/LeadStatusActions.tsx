@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -9,7 +9,7 @@ const ACTION_COPY = {
   es: {
     verify: 'Marcar Verificado',
     publish: 'Publicar a Empresas (Available)',
-    consentTooltip: 'Requiere consentimiento válido para publicar a empresas',
+    consentTooltip: 'Requiere consentimiento vÃƒÂ¡lido para publicar a empresas',
     archive: 'Archivar',
   },
   en: {
