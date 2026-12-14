@@ -18,12 +18,12 @@ export async function POST(request: NextRequest) {
     const { data: contractor } = await adminDb
       .from('contractor_profiles')
       .select('stripe_customer_id')
-      .or(`id.eq.${user.id},user_id.eq.${user.id}`)
+      .eq('user_id', user.id)
       .maybeSingle();
 
     if (!contractor?.stripe_customer_id) {
       return NextResponse.json(
-        { error: 'A • n no tienes una suscripCIÓN registrada en Stripe.' },
+        { error: 'Aún no tienes una suscripción registrada en Stripe.' },
         { status: 400 }
       );
     }
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ url: portalSession.url });
   } catch (err: unknown) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Error abriendo portal de facturaCIÓN' },
+      { error: err instanceof Error ? err.message : 'Error abriendo portal de facturación' },
       { status: 500 }
     );
   }

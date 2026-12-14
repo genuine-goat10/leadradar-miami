@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
 
     if (!priceId) {
       return NextResponse.json(
-        { error: `El precio de Stripe (${plan.priceIdEnv}) a • n no est •  configurado en el servidor.` },
+        { error: `El precio de Stripe (${plan.priceIdEnv}) aún no está configurado en el servidor.` },
         { status: 503 }
       );
     }
@@ -30,26 +30,31 @@ export async function POST(request: NextRequest) {
     const { data: contractor } = await adminDb
       .from('contractor_profiles')
       .select('id, company_name, stripe_customer_id')
-      .or(`id.eq.${user.id},user_id.eq.${user.id}`)
+      .eq('user_id', user.id)
       .maybeSingle();
 
+    if (!contractor) {
+      return NextResponse.json(
+        { error: 'Completa los datos de tu empresa en Mi Empresa antes de activar un plan.' },
+        { status: 400 }
+      );
+    }
+
     const stripe = getStripeClient();
-    let customerId = contractor?.stripe_customer_id ?? undefined;
+    let customerId = contractor.stripe_customer_id ?? undefined;
 
     if (!customerId) {
       const customer = await stripe.customers.create({
         email: user.email,
-        name: contractor?.company_name || user.email,
+        name: contractor.company_name || user.email,
         metadata: { supabase_user_id: user.id },
       });
       customerId = customer.id;
 
-      if (contractor?.id) {
-        await adminDb
-          .from('contractor_profiles')
-          .update({ stripe_customer_id: customerId })
-          .eq('id', contractor.id);
-      }
+      await adminDb
+        .from('contractor_profiles')
+        .update({ stripe_customer_id: customerId, updated_at: new Date().toISOString() })
+        .eq('id', contractor.id);
     }
 
     const origin = request.nextUrl.origin;
