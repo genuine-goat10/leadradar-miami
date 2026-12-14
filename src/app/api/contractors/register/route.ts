@@ -71,16 +71,20 @@ export async function POST(request: NextRequest) {
       { onConflict: 'id' }
     );
 
-    const { error: profileError } = await adminDb.from('contractor_profiles').insert({
-      id: userId,
-      company_name,
-      contact_name,
-      license_number: license_number || null,
-      phone: cleanPhone,
-      email,
-      service_zips: service_zips ?? [],
-      is_verified: false,
-    });
+    const { error: profileError } = await adminDb.from('contractor_profiles').upsert(
+      {
+        id: userId,
+        auth_user_id: userId,
+        company_name,
+        contact_name,
+        license_number: license_number || null,
+        phone: cleanPhone,
+        email,
+        service_zips: service_zips ?? [],
+        is_verified: false,
+      },
+      { onConflict: 'id' }
+    );
 
     if (profileError) {
       return NextResponse.json(
