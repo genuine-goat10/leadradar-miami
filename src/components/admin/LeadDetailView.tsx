@@ -4,10 +4,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/components/LanguageProvider';
 import { LeadStatusActions } from '@/components/admin/LeadStatusActions';
+import { WorkProofAuditCard } from '@/components/admin/WorkProofAuditCard';
 import { ArrowLeft, Phone, Mail, MapPin, ShieldCheck, Languages, X } from 'lucide-react';
 
 function formatPhoneDisplay(raw?: string | null): string {
-  if (!raw) return '—';
+  if (!raw) return 'â€”';
   const digits = raw.replace(/\D/g, '');
   if (digits.length === 10) {
     return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
@@ -62,7 +63,7 @@ const DETAIL_COPY = {
     jobDetails: 'Detalles del Trabajo',
     translateBtn: 'Traducir al español',
     translating: 'Traduciendo...',
-    hideTranslation: 'Ocultar traducción',
+    hideTranslation: 'Ocultar Traducción',
     translatedBadge: 'Traducción (ES)',
     translateError: 'No se pudo traducir la descripción.',
     urgency: 'Urgencia',
@@ -128,6 +129,9 @@ export interface LeadDetailData {
         street_address?: string | null;
       }>
     | null;
+  completion_notes?: string | null;
+  completion_photo_url?: string | null;
+  completed_at?: string | null;
 }
 
 export function LeadDetailView({ lead }: { lead: LeadDetailData }) {
@@ -213,7 +217,7 @@ export function LeadDetailView({ lead }: { lead: LeadDetailData }) {
               </span>
             </div>
             <h1 className="text-xl font-bold text-slate-900">
-              {serviceName} — {lead.city}, FL {lead.zip_code}
+              {serviceName} • {lead.city}, FL {lead.zip_code}
             </h1>
           </div>
 
@@ -224,7 +228,16 @@ export function LeadDetailView({ lead }: { lead: LeadDetailData }) {
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {lead.status === 'closed_won' && (
+        <WorkProofAuditCard
+          leadId={lead.id}
+          completionNotes={lead.completion_notes}
+          completionPhotoUrl={lead.completion_photo_url}
+          completedAt={lead.completed_at}
+        />
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-slate-900 uppercase tracking-wide">
@@ -275,7 +288,7 @@ export function LeadDetailView({ lead }: { lead: LeadDetailData }) {
                 <strong>{t.property}:</strong> {propertyText}
               </p>
               <p>
-                <strong>{t.source}:</strong> {lead.lead_sources?.name ?? '—'}
+                <strong>{t.source}:</strong> {lead.lead_sources?.name ?? 'â€”'}
               </p>
             </div>
           </div>
@@ -292,7 +305,7 @@ export function LeadDetailView({ lead }: { lead: LeadDetailData }) {
               </p>
               <p className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-slate-400" />
-                {contact?.email ?? '—'}
+                {contact?.email ?? 'â€”'}
               </p>
               <p className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-sky-600" />
