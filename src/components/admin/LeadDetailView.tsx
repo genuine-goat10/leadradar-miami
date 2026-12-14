@@ -8,7 +8,7 @@ import { WorkProofAuditCard } from '@/components/admin/WorkProofAuditCard';
 import { ArrowLeft, Phone, Mail, MapPin, ShieldCheck, Languages, X } from 'lucide-react';
 
 function formatPhoneDisplay(raw?: string | null): string {
-  if (!raw) return 'Ã¢‚¬€';
+  if (!raw) return 'ÃƒÂ¢•šÂ¬â‚¬Â';
   const digits = raw.replace(/\D/g, '');
   if (digits.length === 10) {
     return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
@@ -61,18 +61,18 @@ const DETAIL_COPY = {
     tierPrefix: 'Nivel',
     pointsSuffix: 'puntos',
     jobDetails: 'Detalles del Trabajo',
-    translateBtn: 'Traducir al espaÃ±ol',
+    translateBtn: 'Traducir al espaÃƒÂ±ol',
     translating: 'Traduciendo...',
-    hideTranslation: 'Ocultar TraducciÃ³n',
-    translatedBadge: 'TraducciÃ³n (ES)',
-    translateError: 'No se pudo traducir la descripciÃ³n.',
+    hideTranslation: 'Ocultar TraducciÃƒÂ³n',
+    translatedBadge: 'TraducciÃƒÂ³n (ES)',
+    translateError: 'No se pudo traducir la descripciÃƒÂ³n.',
     urgency: 'Urgencia',
     property: 'Propiedad',
     source: 'Fuente',
     contactTitle: 'Datos de Contacto (PII Protegida)',
     noName: 'No disponible',
-    consentValid: 'Consentimiento documentado registrado. Apto para distribuciÃ³n.',
-    consentInvalid: 'Sin consentimiento vÃ¡lido. Bloqueado para distribuciÃ³n automÃ¡tica.',
+    consentValid: 'Consentimiento documentado registrado. Apto para distribuciÃƒÂ³n.',
+    consentInvalid: 'Sin consentimiento vÃƒÂ¡lido. Bloqueado para distribuciÃƒÂ³n automÃƒÂ¡tica.',
     defaultService: 'Electricidad',
   },
   en: {
@@ -217,7 +217,7 @@ export function LeadDetailView({ lead }: { lead: LeadDetailData }) {
               </span>
             </div>
             <h1 className="text-xl font-bold text-slate-900">
-              {serviceName} €¢ {lead.city}, FL {lead.zip_code}
+              {serviceName} â‚¬Â¢ {lead.city}, FL {lead.zip_code}
             </h1>
           </div>
 
@@ -288,7 +288,7 @@ export function LeadDetailView({ lead }: { lead: LeadDetailData }) {
                 <strong>{t.property}:</strong> {propertyText}
               </p>
               <p>
-                <strong>{t.source}:</strong> {lead.lead_sources?.name ?? 'Ã¢‚¬€'}
+                <strong>{t.source}:</strong> {lead.lead_sources?.name ?? 'ÃƒÂ¢•šÂ¬â‚¬Â'}
               </p>
             </div>
           </div>
@@ -305,7 +305,7 @@ export function LeadDetailView({ lead }: { lead: LeadDetailData }) {
               </p>
               <p className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-slate-400" />
-                {contact?.email ?? 'Ã¢‚¬€'}
+                {contact?.email ?? 'ÃƒÂ¢•šÂ¬â‚¬Â'}
               </p>
               <p className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-sky-600" />

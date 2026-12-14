@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
 
     if (!contractor?.stripe_customer_id) {
       return NextResponse.json(
-        { error: 'AÃƒÆ’Ã†€™Ãƒ€šÃ‚ºn no tienes una suscripciÃƒÆ’Ã†€™Ãƒ€šÃ‚³n registrada en Stripe.' },
+        { error: 'AÃƒÆ’Ã†•™Ãƒ• â‚¬â„¢ÃƒÆ’â‚¬Å¡Ãƒ•šÂºn no tienes una suscripciÃƒÆ’Ã†•™Ãƒ• â‚¬â„¢ÃƒÆ’â‚¬Å¡Ãƒ•šÂ³n registrada en Stripe.' },
         { status: 400 }
       );
     }
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ url: portalSession.url });
   } catch (err: unknown) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Error abriendo portal de facturaciÃƒÆ’Ã†€™Ãƒ€šÃ‚³n' },
+      { error: err instanceof Error ? err.message : 'Error abriendo portal de facturaciÃƒÆ’Ã†•™Ãƒ• â‚¬â„¢ÃƒÆ’â‚¬Å¡Ãƒ•šÂ³n' },
       { status: 500 }
     );
   }

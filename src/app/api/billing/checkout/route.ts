@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
 
     if (!priceId) {
       return NextResponse.json(
-        { error: `El precio de Stripe (${plan.priceIdEnv}) aÃƒÆ’Ã†€™Ãƒ€šÃ‚ºn no estÃƒÆ’Ã†€™Ãƒ€šÃ‚¡ configurado en el servidor.` },
+        { error: `El precio de Stripe (${plan.priceIdEnv}) aÃƒÆ’Ã†•™Ãƒ• â‚¬â„¢ÃƒÆ’â‚¬Å¡Ãƒ•šÂºn no estÃƒÆ’Ã†•™Ãƒ• â‚¬â„¢ÃƒÆ’â‚¬Å¡Ãƒ•šÂ¡ configurado en el servidor.` },
         { status: 503 }
       );
     }

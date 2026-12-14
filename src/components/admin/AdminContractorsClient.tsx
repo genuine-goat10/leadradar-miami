@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 function formatPhoneDisplay(raw?: string | null): string {
-  if (!raw) return 'Ãƒ¢Ã¢€š¬Ã¢‚¬';
+  if (!raw) return 'ÃƒÆ’Â¢ÃƒÂ¢â‚¬Å¡Â¬ÃƒÂ¢•šÂ¬Â';
   const digits = raw.replace(/\D/g, '');
   if (digits.length === 10) {
     return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
@@ -29,7 +29,7 @@ function buildWhatsappApprovalUrl(phone: string, companyName: string, contactNam
   const fullNumber = digits.length === 10 ? `1${digits}` : digits;
   const msg =
     `Hola ${contactName}, tu empresa *${companyName}* ya fue verificada y aprobada en *LeadRadar Miami* (Ridge Dev LLC). ` +
-    `Ya puedes iniciar sesiÃƒÆ’Ã‚³n y reclamar oportunidades elÃƒÆ’Ã‚©ctricas en Miami-Dade aquÃƒÆ’Ã‚­: https://leadradar-miami-main.vercel.app/portal\n\n` +
+    `Ya puedes iniciar sesiÃƒÆ’Ã†•™Ãƒ•šÂ³n y reclamar oportunidades elÃƒÆ’Ã†•™Ãƒ•šÂ©ctricas en Miami-Dade aquÃƒÆ’Ã†•™Ãƒ•šÂ­: https://leadradar-miami-main.vercel.app/portal\n\n` +
     `Hi ${contactName}, your company *${companyName}* is now verified and approved on *LeadRadar Miami*. ` +
     `Sign in anytime to claim Miami-Dade electrical leads: https://leadradar-miami-main.vercel.app/portal`;
   return `https://wa.me/${fullNumber}?text=${encodeURIComponent(msg)}`;
@@ -59,17 +59,17 @@ const COPY = {
     filterVerified: 'Verificados',
     colCompany: 'Empresa / Contacto',
     colLicense: 'Licencia',
-    colPhone: 'TelÃƒÆ’Ã‚©fono',
+    colPhone: 'TelÃƒÆ’Ã†•™Ãƒ•šÂ©fono',
     colZips: 'Cobertura ZIP',
-    colPlan: 'SuscripciÃƒÆ’Ã‚³n / Uso',
+    colPlan: 'SuscripciÃƒÆ’Ã†•™Ãƒ•šÂ³n / Uso',
     colStatus: 'Estado',
-    colAction: 'AcciÃƒÆ’Ã‚³n',
+    colAction: 'AcciÃƒÆ’Ã†•™Ãƒ•šÂ³n',
     empty: 'No hay contratistas en esta vista.',
     allMiamiDade: 'Todo Miami-Dade',
     verified: 'Verificado',
     pending: 'Pendiente',
     subActive: 'Activa',
-    subTrialing: 'Prueba / CortesÃƒÆ’Ã‚­a',
+    subTrialing: 'Prueba / CortesÃƒÆ’Ã†•™Ãƒ•šÂ­a',
     subInactive: 'Inactiva',
     planStarter: 'Starter',
     planPro: 'Pro',
@@ -82,8 +82,8 @@ const COPY = {
     grantComp: 'Activar acceso',
     revokeComp: 'Pausar acceso',
     delete: 'Eliminar',
-    confirmDelete: 'Ãƒ€šÃ‚¿Eliminar permanentemente a este contratista y su cuenta de acceso?',
-    errorAction: 'No se pudo completar la acciÃƒÆ’Ã‚³n con el contratista.',
+    confirmDelete: 'ÃƒÆ’â‚¬Å¡Ãƒ•šÂ¿Eliminar permanentemente a este contratista y su cuenta de acceso?',
+    errorAction: 'No se pudo completar la acciÃƒÆ’Ã†•™Ãƒ•šÂ³n con el contratista.',
   },
   en: {
     title: 'Registered Contractors',
@@ -270,11 +270,11 @@ export function AdminContractorsClient({
                       <td className="px-4 py-3">
                         <p className="font-semibold text-slate-900">{c.company_name}</p>
                         <p className="text-xs text-slate-500">
-                          {c.contact_name} Ãƒ¢Ã¢€š¬Ã‚¢ {c.email}
+                          {c.contact_name} ÃƒÆ’Â¢ÃƒÂ¢â‚¬Å¡Â¬Ãƒ•šÂ¢ {c.email}
                         </p>
                       </td>
                       <td className="px-4 py-3 font-mono text-xs text-slate-700">
-                        {c.license_number || 'Ãƒ¢Ã¢€š¬Ã¢‚¬'}
+                        {c.license_number || 'ÃƒÆ’Â¢ÃƒÂ¢â‚¬Å¡Â¬ÃƒÂ¢•šÂ¬Â'}
                       </td>
                       <td className="px-4 py-3 text-slate-700 whitespace-nowrap">
                         <span className="inline-flex items-center gap-1.5">
@@ -345,7 +345,7 @@ export function AdminContractorsClient({
                               href={waUrl}
                               target="_blank"
                               rel="noreferrer"
-                              title="Enviar aviso de aprobaciÃ³n por WhatsApp"
+                              title="Enviar aviso de aprobaciÃƒÂ³n por WhatsApp"
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition"
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
