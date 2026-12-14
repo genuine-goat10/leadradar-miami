@@ -17,31 +17,31 @@ function formatPhoneUS(raw: string): string {
 const COPY = {
   es: {
     badge: 'Miami-Dade County • Electricistas Licenciados',
-    title: 'Cotiza tu trabajo el•ctrico en Miami-Dade',
-    subtitle: 'Completa este breve cuestionario y un electricista verificado se pondr• en contacto contigo.',
-    step1: '1. Ubicaci•n y Proyecto',
+    title: 'Cotiza tu trabajo eléctrico en Miami-Dade',
+    subtitle: 'Completa este breve cuestionario y un electricista verificado se pondrá en contacto contigo.',
+    step1: '1. Ubicación y Proyecto',
     step2: '2. Detalles y Contacto',
     propertyType: 'Tipo de propiedad',
     residential: 'Residencial (Casa / Apt)',
     commercial: 'Comercial / Local',
     city: 'Ciudad en Miami-Dade',
-    zipCode: 'C•digo Postal (ZIP)',
-    zipHint: 'Solo c•digos postales de Miami-Dade (ej. 33101, 33012, 33155)',
-    urgency: '•Qu• tan r•pido necesitas el servicio?',
+    zipCode: 'Código Postal (ZIP)',
+    zipHint: 'Solo códigos postales de Miami-Dade (ej. 33101, 33012, 33155)',
+    urgency: '¿Qué tan rápido necesitas el servicio?',
     urgencies: {
       emergency: 'Emergencia hoy (falla, chispa, sin luz)',
       this_week: 'Esta semana',
       this_month: 'Este mes / Planificando',
       exploring: 'Solo cotizando / Explorando',
     },
-    description: 'Describe el trabajo el•ctrico que necesitas',
-    descPlaceholder: 'Ej. Cambio de panel de 200A, instalaci•n de cargador EV, falla en breakers, iluminaci•n comercial...',
+    description: 'Describe el trabajo eléctrico que necesitas',
+    descPlaceholder: 'Ej. Cambio de panel de 200A, instalación de cargador EV, falla en breakers, iluminación comercial...',
     next: 'Continuar',
-    back: 'Atr•s',
+    back: 'Atrás',
     fullName: 'Nombre completo',
-    phone: 'Tel•fono (m•vil o WhatsApp)',
-    email: 'Correo electr•nico (opcional)',
-    contactMethod: '•C•mo prefieres que te contacten?',
+    phone: 'Teléfono (móvil o WhatsApp)',
+    email: 'Correo electrónico (opcional)',
+    contactMethod: '¿Cómo prefieres que te contacten?',
     methods: {
       phone: 'Llamada',
       whatsapp: 'WhatsApp',
@@ -49,18 +49,18 @@ const COPY = {
       any: 'Cualquiera',
     },
     consentLabel:
-      'Autorizo a LeadRadar Miami (operado por Ridge Dev LLC) y a contratistas el•ctricos independientes en Miami-Dade a contactarme por llamada, SMS/texto o WhatsApp (incluyendo medios automatizados) respecto a mi solicitud. Entiendo que no es una condici•n para comprar y que puedo revocarlo en cualquier momento.',
-    submit: 'Solicitar Cotizaci•n Gratis',
+      'Autorizo a LeadRadar Miami (operado por Ridge Dev LLC) y a contratistas eléctricos independientes en Miami-Dade a contactarme por llamada, SMS/texto o WhatsApp (incluyendo medios automatizados) respecto a mi solicitud. Entiendo que no es una condición para comprar y que puedo revocarlo en cualquier momento.',
+    submit: 'Solicitar Cotización Gratis',
     submitting: 'Enviando solicitud...',
-    successTitle: '¡Solicitud recibida con •xito!',
+    successTitle: '¡Solicitud recibida con éxito!',
     successBody:
-      'Hemos registrado tu solicitud de servicio el•ctrico en Miami-Dade. Un electricista autorizado revisar• los detalles y te contactar• por el medio seleccionado.',
+      'Hemos registrado tu solicitud de servicio eléctrico en Miami-Dade. Un electricista autorizado revisará los detalles y te contactará por el medio seleccionado.',
     newRequest: 'Enviar otra solicitud',
-    errZip: 'Ingresa un c•digo postal v•lido de Miami-Dade (330xx, 331xx o 332xx).',
-    errDesc: 'Cu•ntanos brevemente qu• trabajo el•ctrico necesitas (m•nimo 10 caracteres).',
+    errZip: 'Ingresa un código postal válido de Miami-Dade (330xx, 331xx o 332xx).',
+    errDesc: 'Cuéntanos brevemente qué trabajo eléctrico necesitas (mínimo 10 caracteres).',
     errName: 'Por favor ingresa tu nombre completo.',
-    errPhone: 'Ingresa un n•mero de tel•fono v•lido de 10 d•gitos.',
-    errConsent: 'Debes aceptar la autorizaci•n de contacto para enviar tu solicitud.',
+    errPhone: 'Ingresa un número de teléfono válido de 10 dígitos.',
+    errConsent: 'Debes aceptar la autorización de contacto para enviar tu solicitud.',
   },
   en: {
     badge: 'Miami-Dade County • Licensed Electricians',
@@ -265,7 +265,7 @@ export function PublicLeadForm() {
               lang === 'es' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Espa•ol
+            Español
           </button>
           <button
             type="button"
@@ -456,11 +456,11 @@ export function PublicLeadForm() {
             </label>
             <div className="pl-7 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
               <Link href="/privacy/leadradar" className="underline hover:text-slate-800">
-                {lang === 'es' ? 'Pol•tica de Privacidad' : 'Privacy Policy'}
+                {lang === 'es' ? 'Política de Privacidad' : 'Privacy Policy'}
               </Link>
               <span>•</span>
               <Link href="/terms/leadradar" className="underline hover:text-slate-800">
-                {lang === 'es' ? 'T•rminos de Servicio' : 'Terms of Service'}
+                {lang === 'es' ? 'Términos de Servicio' : 'Terms of Service'}
               </Link>
             </div>
           </div>
