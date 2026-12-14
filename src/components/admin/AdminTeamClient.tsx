@@ -37,7 +37,7 @@ const TEAM_COPY = {
     permStaff: 'Revisar/publicar leads y aprobar contratistas',
     youBadge: 'Tú',
     revokeBtn: 'Revocar acceso',
-    confirmRevoke: '•Quitar permisos administrativos a este usuario?',
+    confirmRevoke: '¿Quitar permisos administrativos a este usuario?',
     errorGeneric: 'No se pudo actualizar el rol.',
     successAssigned: 'Rol actualizado correctamente.',
   },

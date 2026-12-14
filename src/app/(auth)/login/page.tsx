@@ -29,10 +29,10 @@ const LOGIN_COPY = {
     signInBtn: 'Entrar al Panel',
     signUpSuccess:
       'Cuenta creada. Si tienes confirmación de email activa, revisa tu correo; si no, ya puedes iniciar sesión.',
-    toggleToSignIn: '•Ya tienes cuenta? Inicia sesión',
-    toggleToSignUp: '•Primera vez? Crea tu cuenta',
+    toggleToSignIn: '¿Ya tienes cuenta? Inicia sesión',
+    toggleToSignUp: '¿Primera vez? Crea tu cuenta',
     contractorPrompt: '¿Eres electricista o compañía eléctrica en Miami-Dade?',
-    contractorLink: 'Registra tu empresa aqu•',
+    contractorLink: 'Registra tu empresa aquí',
     authError: 'Error de autenticación',
   },
   en: {

@@ -19,7 +19,7 @@ const RESET_COPY = {
     saving: 'Actualizando...',
     mismatchError: 'Las contraseñas no coinciden.',
     minLengthError: 'La contraseña debe tener al menos 8 caracteres.',
-    sessionError: 'El enlace de recuperación expir• o ya fue utilizado. Solicita uno nuevo desde el inicio de sesión.',
+    sessionError: 'El enlace de recuperación expiró o ya fue utilizado. Solicita uno nuevo desde el inicio de sesión.',
     successMsg: 'Contraseña actualizada correctamente. Redirigiendo a tu panel...',
     backToLogin: 'Ir al inicio de sesión',
   },
