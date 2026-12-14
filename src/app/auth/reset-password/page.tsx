@@ -19,9 +19,9 @@ const RESET_COPY = {
     saving: 'Actualizando...',
     mismatchError: 'Las contrase•as no coinciden.',
     minLengthError: 'La contrase•a debe tener al menos 8 caracteres.',
-    sessionError: 'El enlace de recuperaci•n expir• o ya fue utilizado. Solicita uno nuevo desde el inicio de sesi•n.',
+    sessionError: 'El enlace de recuperaCIÓN expir• o ya fue utilizado. Solicita uno nuevo desde el inicio de seSIÓN.',
     successMsg: 'Contrase•a actualizada correctamente. Redirigiendo a tu panel...',
-    backToLogin: 'Ir al inicio de sesi•n',
+    backToLogin: 'Ir al inicio de seSIÓN',
   },
   en: {
     subtitle: 'Account Security',

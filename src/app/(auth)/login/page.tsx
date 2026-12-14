@@ -11,7 +11,7 @@ import { ArrowLeft, Building2, Lock, Mail } from 'lucide-react';
 const LOGIN_COPY = {
   es: {
     subtitle: 'Panel de Inteligencia Comercial',
-    signInTitle: 'Iniciar sesi•n',
+    signInTitle: 'Iniciar seSIÓN',
     signUpTitle: 'Crear cuenta',
     forgotTitle: 'Recuperar contrase•a',
     forgotSubtitle: 'Ingresa tu correo y te enviaremos un enlace seguro para crear una nueva contrase•a.',
@@ -20,20 +20,20 @@ const LOGIN_COPY = {
     emailLabel: 'Correo electrónico',
     passwordLabel: 'Contrase•a',
     forgotLink: '•Olvidaste tu contrase•a?',
-    sendResetBtn: 'Enviar enlace de recuperaci•n',
+    sendResetBtn: 'Enviar enlace de recuperaCIÓN',
     resetSentSuccess:
       'Si el correo est• registrado, recibir•s un enlace en unos segundos para restablecer tu contrase•a. Revisa tambi•n la carpeta de spam.',
-    backToSignIn: 'Volver a iniciar sesi•n',
+    backToSignIn: 'Volver a iniciar seSIÓN',
     processing: 'Procesando...',
     signUpBtn: 'Registrarse',
     signInBtn: 'Entrar al Panel',
     signUpSuccess:
-      'Cuenta creada. Si tienes confirmaci•n de email activa, revisa tu correo; si no, ya puedes iniciar sesi•n.',
-    toggleToSignIn: '•Ya tienes cuenta? Inicia sesi•n',
+      'Cuenta creada. Si tienes confirmaCIÓN de email activa, revisa tu correo; si no, ya puedes iniciar seSIÓN.',
+    toggleToSignIn: '•Ya tienes cuenta? Inicia seSIÓN',
     toggleToSignUp: '•Primera vez? Crea tu cuenta',
     contractorPrompt: '•Eres electricista o compa•a el•ctrica en Miami-Dade?',
     contractorLink: 'Registra tu empresa aqu•',
-    authError: 'Error de autenticaci•n',
+    authError: 'Error de autenticaCIÓN',
   },
   en: {
     subtitle: 'Commercial Intelligence Platform',

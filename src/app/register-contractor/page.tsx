@@ -18,14 +18,14 @@ function formatPhoneInput(value: string): string {
 
 const COPY = {
   es: {
-    backLogin: 'Volver a Iniciar Sesi•n',
+    backLogin: 'Volver a Iniciar SeSIÓN',
     badge: 'Portal de Contratistas  •  Miami-Dade',
     title: 'Registra tu Compa • a El•ctrica',
     subtitle: 'Crea tu cuenta para revisar oportunidades verificadas y reclamar leads en Miami-Dade.',
     companyName: 'Nombre de la compa • a',
     contactName: 'Nombre del responsable / contacto',
     licenseNumber: 'Licencia el•ctrica (FL EC / ER, opcional)',
-    phone: 'Tel•fono de contacto',
+    phone: 'TELÉFONO de contacto',
     zips: 'ZIP codes que cubres (opcional, separados por coma)',
     zipsPlaceholder: '33015, 33012, 33126, 33130',
     email: 'Correo electrónico',
@@ -33,14 +33,14 @@ const COPY = {
     submit: 'Crear cuenta y registrar empresa',
     submitting: 'Registrando empresa...',
     successTitle: ' • Empresa registrada!',
-    successDesc: 'Iniciando sesi•n y llev • ndote al Portal de Contratistas...',
+    successDesc: 'Iniciando seSIÓN y llev • ndote al Portal de Contratistas...',
     termsPrefix: 'Declaro que mi empresa mantiene licencias vigentes y seguro requerido, cumplir• las normas TCPA/DNC al contactar prospectos y acepto los',
     termsLink: 'T•rminos de Servicio',
     termsAnd: 'y la',
     privacyLink: 'Pol • tica de Privacidad',
     errTerms: 'Debes aceptar los T•rminos de Servicio y declaraciones de licencia para registrarte.',
     hasAccount: '•Ya tienes cuenta?',
-    signIn: 'Inicia sesi•n aqu • ',
+    signIn: 'Inicia seSIÓN aqu • ',
   },
   en: {
     backLogin: 'Back to Sign In',

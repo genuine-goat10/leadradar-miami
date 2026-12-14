@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
 
     if (!contractor?.stripe_customer_id) {
       return NextResponse.json(
-        { error: 'A • n no tienes una suscripci • n registrada en Stripe.' },
+        { error: 'A • n no tienes una suscripCIÓN registrada en Stripe.' },
         { status: 400 }
       );
     }
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ url: portalSession.url });
   } catch (err: unknown) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Error abriendo portal de facturaci • n' },
+      { error: err instanceof Error ? err.message : 'Error abriendo portal de facturaCIÓN' },
       { status: 500 }
     );
   }

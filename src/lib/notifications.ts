@@ -89,7 +89,7 @@ export async function notifyNewLeadReceived(payload: {
         </p>
         <ul style="list-style: none; padding: 0; margin: 16px 0; font-size: 14px; line-height: 1.7;">
           <li><strong>Cliente:</strong> ${payload.clientName}</li>
-          <li><strong>Tel • fono:</strong> ${formatPhoneDisplay(payload.clientPhone)}</li>
+          <li><strong>TELÉFONO:</strong> ${formatPhoneDisplay(payload.clientPhone)}</li>
           <li><strong>Urgencia:</strong> ${payload.urgency}</li>
         </ul>
         <a href="${appUrl}/admin/leads/${payload.leadId}" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 13px;">
@@ -124,7 +124,7 @@ export async function notifyLeadClaimed(payload: {
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
       <div style="background: #020617; color: #f8fafc; padding: 18px 22px; border-radius: 12px 12px 0 0;">
         <strong style="font-size: 16px;">Lead<span style="color: #38bdf8;">Radar</span> Miami</strong>
-        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">Asignaci • n de oportunidad confirmada</p>
+        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">AsignaCIÓN de oportunidad confirmada</p>
       </div>
       <div style="border: 1px solid #e2e8f0; border-top: none; padding: 22px; border-radius: 0 0 12px 12px;">
         <h2 style="margin: 0 0 10px; font-size: 18px;">Lead en ${payload.city}, FL ${payload.zipCode}</h2>
@@ -173,7 +173,7 @@ export async function notifyNewContractorRegistered(payload: {
         <ul style="list-style: none; padding: 0; margin: 0 0 18px; font-size: 14px; line-height: 1.7;">
           <li><strong>Contacto:</strong> ${payload.contactName}</li>
           <li><strong>Licencia:</strong> ${payload.licenseNumber || 'No especificada'}</li>
-          <li><strong>Tel • fono:</strong> ${formatPhoneDisplay(payload.phone)}</li>
+          <li><strong>TELÉFONO:</strong> ${formatPhoneDisplay(payload.phone)}</li>
           <li><strong>Correo:</strong> ${payload.email}</li>
           <li><strong>Cobertura ZIP:</strong> ${zipsLabel}</li>
         </ul>
@@ -200,7 +200,7 @@ export async function notifyContractorApproved(payload: {
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
       <div style="background: #020617; color: #f8fafc; padding: 18px 22px; border-radius: 12px 12px 0 0;">
         <strong style="font-size: 16px;">Lead<span style="color: #38bdf8;">Radar</span> Miami</strong>
-        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">Verificaci • n de contratista completada</p>
+        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">VerificaCIÓN de contratista completada</p>
       </div>
       <div style="border: 1px solid #e2e8f0; border-top: none; padding: 22px; border-radius: 0 0 12px 12px;">
         <h2 style="margin: 0 0 10px; font-size: 18px;">Bienvenido, ${payload.companyName}!</h2>

@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
     const parsed = translateSchema.safeParse(body);
 
     if (!parsed.success) {
-      return NextResponse.json({ error: 'Solicitud de traducci•n inv•lida' }, { status: 400 });
+      return NextResponse.json({ error: 'Solicitud de traducCIÓN inv•lida' }, { status: 400 });
     }
 
     const { text, targetLang } = parsed.data;

@@ -21,7 +21,7 @@ const TEAM_COPY = {
     emailPlaceholder: 'operador@empresa.com',
     roleLabel: 'Nivel de acceso',
     roleStaff: 'Operador / Asistente (staff)  •  Gestiona leads y aprueba contratistas',
-    roleAdmin: 'Administrador Principal (admin)  •  Control total, roles y facturaci•n',
+    roleAdmin: 'Administrador Principal (admin)  •  Control total, roles y facturaCIÓN',
     assignBtn: 'Asignar rol',
     saving: 'Guardando...',
     infoNote:
@@ -30,7 +30,7 @@ const TEAM_COPY = {
     colEmail: 'Correo',
     colRole: 'Rol',
     colPermissions: 'Permisos',
-    colAction: 'Acci•n',
+    colAction: 'AcCIÓN',
     badgeAdmin: 'Admin Principal',
     badgeStaff: 'Operador (Staff)',
     permAdmin: 'Control total, equipo, cortes • as y eliminación',

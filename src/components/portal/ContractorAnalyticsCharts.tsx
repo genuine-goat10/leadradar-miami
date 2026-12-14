@@ -19,13 +19,13 @@ export interface ContractorChartsProps {
 
 const COPY = {
   es: {
-    activityTitle: 'Mi Actividad y Conversi•n',
+    activityTitle: 'Mi Actividad y ConverSIÓN',
     activitySub: 'Resumen de oportunidades y cierres',
     available: 'Disponibles ahora',
     claimed: 'Leads reclamados',
     completed: 'Trabajos resueltos',
     urgencyTitle: 'Demanda por Urgencia',
-    urgencySub: 'Distribuci•n de leads disponibles y tuyos',
+    urgencySub: 'DistribuCIÓN de leads disponibles y tuyos',
     emergency: 'Emergencia hoy',
     thisWeek: 'Esta semana',
     thisMonth: 'Este mes',
@@ -91,7 +91,7 @@ export function ContractorAnalyticsCharts({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-      {/* Gr•fico 1: Actividad y Conversi•n */}
+      {/* Gr•fico 1: Actividad y ConverSIÓN */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div>

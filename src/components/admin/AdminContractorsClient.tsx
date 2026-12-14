@@ -29,7 +29,7 @@ function buildWhatsappApprovalUrl(phone: string, companyName: string, contactNam
   const fullNumber = digits.length === 10 ? `1${digits}` : digits;
   const msg =
     `Hola ${contactName}, tu empresa *${companyName}* ya fue verificada y aprobada en *LeadRadar Miami* (Ridge Dev LLC). ` +
-    `Ya puedes iniciar sesi • n y reclamar oportunidades el • ctricas en Miami-Dade aqu • : https://leadradar-miami-main.vercel.app/portal\n\n` +
+    `Ya puedes iniciar seSIÓN y reclamar oportunidades el • ctricas en Miami-Dade aqu • : https://leadradar-miami-main.vercel.app/portal\n\n` +
     `Hi ${contactName}, your company *${companyName}* is now verified and approved on *LeadRadar Miami*. ` +
     `Sign in anytime to claim Miami-Dade electrical leads: https://leadradar-miami-main.vercel.app/portal`;
   return `https://wa.me/${fullNumber}?text=${encodeURIComponent(msg)}`;
@@ -59,11 +59,11 @@ const COPY = {
     filterVerified: 'Verificados',
     colCompany: 'Empresa / Contacto',
     colLicense: 'Licencia',
-    colPhone: 'Tel • fono',
+    colPhone: 'TELÉFONO',
     colZips: 'Cobertura ZIP',
-    colPlan: 'Suscripci • n / Uso',
+    colPlan: 'SuscripCIÓN / Uso',
     colStatus: 'Estado',
-    colAction: 'Acci • n',
+    colAction: 'AcCIÓN',
     empty: 'No hay contratistas en esta vista.',
     allMiamiDade: 'Todo Miami-Dade',
     verified: 'Verificado',
@@ -83,7 +83,7 @@ const COPY = {
     revokeComp: 'Pausar acceso',
     delete: 'Eliminar',
     confirmDelete: ' • Eliminar permanentemente a este contratista y su cuenta de acceso?',
-    errorAction: 'No se pudo completar la acci • n con el contratista.',
+    errorAction: 'No se pudo completar la acCIÓN con el contratista.',
   },
   en: {
     title: 'Registered Contractors',
@@ -345,7 +345,7 @@ export function AdminContractorsClient({
                               href={waUrl}
                               target="_blank"
                               rel="noreferrer"
-                              title="Enviar aviso de aprobaci•n por WhatsApp"
+                              title="Enviar aviso de aprobaCIÓN por WhatsApp"
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition"
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
