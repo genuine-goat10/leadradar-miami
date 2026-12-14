@@ -34,7 +34,7 @@ export default async function ContractorPortalPage() {
       adminDb
         .from('contractor_profiles')
         .select('company_name, is_verified, service_zips, subscription_status, monthly_claim_limit, plan_tier')
-        .or(`id.eq.${user!.id},auth_user_id.eq.${user!.id}`)
+        .eq('id', user!.id)
         .maybeSingle(),
       adminDb
         .from('lead_assignments')

@@ -74,7 +74,6 @@ export async function POST(request: NextRequest) {
     const { error: profileError } = await adminDb.from('contractor_profiles').upsert(
       {
         id: userId,
-        auth_user_id: userId,
         company_name,
         contact_name,
         license_number: license_number || null,

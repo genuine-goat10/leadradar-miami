@@ -37,12 +37,11 @@ export async function PATCH(request: NextRequest) {
   const { data: existing } = await adminDb
     .from('contractor_profiles')
     .select('id, is_verified')
-    .or(`id.eq.${user.id},auth_user_id.eq.${user.id}`)
+    .eq('id', user.id)
     .maybeSingle();
 
   const payload = {
-    id: existing?.id ?? user.id,
-    auth_user_id: user.id,
+    id: user.id,
     company_name: parsed.data.company_name,
     contact_name: parsed.data.contact_name,
     license_number: parsed.data.license_number || null,
