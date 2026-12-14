@@ -1,7 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin';
-import { AdminAnalyticsCharts, AdminChartsData } from '@/components/admin/AdminAnalyticsCharts';
-import Link from 'next/link';
-import { ArrowRight, Building2, ClipboardList } from 'lucide-react';
+import { AdminChartsData } from '@/components/admin/AdminAnalyticsCharts';
+import { AdminDashboardHomeClient } from '@/components/admin/AdminDashboardHomeClient';
 
 export default async function AdminDashboardPage() {
   const adminDb = createAdminClient();
@@ -50,66 +49,13 @@ export default async function AdminDashboardPage() {
   };
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Panel de Control — LeadRadar Miami</h1>
-        <p className="text-sm text-slate-500">
-          Métricas en tiempo real de oportunidades eléctricas, zonas de demanda y red de contratistas.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <p className="text-xs font-semibold text-slate-500 uppercase">Total Leads</p>
-          <p className="text-2xl font-extrabold text-slate-900 mt-1">{allLeads.length}</p>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <p className="text-xs font-semibold text-sky-600 uppercase">Publicados (Available)</p>
-          <p className="text-2xl font-extrabold text-slate-900 mt-1">{statusCounts.available}</p>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <p className="text-xs font-semibold text-emerald-600 uppercase">Resueltos (Closed Won)</p>
-          <p className="text-2xl font-extrabold text-slate-900 mt-1">{statusCounts.closedWon}</p>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <p className="text-xs font-semibold text-indigo-600 uppercase">Empresas Verificadas</p>
-          <p className="text-2xl font-extrabold text-slate-900 mt-1">
-            {verifiedCount} / {allContractors.length}
-          </p>
-        </div>
-      </div>
-
-      <AdminAnalyticsCharts data={chartsData} />
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Link
-          href="/admin/leads"
-          className="bg-white border border-slate-200 hover:border-sky-400 rounded-xl p-5 shadow-xs flex items-center justify-between transition"
-        >
-          <div className="flex items-center gap-3">
-            <ClipboardList className="w-5 h-5 text-sky-600" />
-            <div>
-              <p className="text-sm font-bold text-slate-900">Gestionar Leads</p>
-              <p className="text-xs text-slate-500">Verificar, publicar y auditar trabajos cerrados</p>
-            </div>
-          </div>
-          <ArrowRight className="w-4 h-4 text-slate-400" />
-        </Link>
-
-        <Link
-          href="/admin/contractors"
-          className="bg-white border border-slate-200 hover:border-sky-400 rounded-xl p-5 shadow-xs flex items-center justify-between transition"
-        >
-          <div className="flex items-center gap-3">
-            <Building2 className="w-5 h-5 text-sky-600" />
-            <div>
-              <p className="text-sm font-bold text-slate-900">Empresas Contratistas</p>
-              <p className="text-xs text-slate-500">Aprobar licencias, planes y notificaciones WhatsApp</p>
-            </div>
-          </div>
-          <ArrowRight className="w-4 h-4 text-slate-400" />
-        </Link>
-      </div>
-    </div>
+    <AdminDashboardHomeClient
+      totalLeads={allLeads.length}
+      availableCount={statusCounts.available}
+      closedWonCount={statusCounts.closedWon}
+      verifiedContractors={verifiedCount}
+      totalContractors={allContractors.length}
+      chartsData={chartsData}
+    />
   );
 }
