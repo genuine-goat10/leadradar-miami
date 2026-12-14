@@ -1,22 +1,24 @@
-﻿'use client';
+'use client';
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useLanguage } from '@/components/LanguageProvider';
 import { BrandLogo } from '@/components/BrandLogo';
-import { Building2, LogOut, ShieldCheck } from 'lucide-react';
+import { Building2, CreditCard, LogOut, ShieldCheck } from 'lucide-react';
 
 const PORTAL_HEADER_COPY = {
   es: {
     subtitle: 'Portal de Contratistas • Electricidad',
     profileLink: 'Mi Empresa',
+    billingLink: 'Planes',
     adminLink: 'Panel Admin',
     logout: 'Salir',
   },
   en: {
     subtitle: 'Contractor Portal • Electrical',
     profileLink: 'My Company',
+    billingLink: 'Plans',
     adminLink: 'Admin Panel',
     logout: 'Sign out',
   },
@@ -65,6 +67,14 @@ export function PortalHeader({ userEmail }: { userEmail: string }) {
               EN
             </button>
           </div>
+
+          <Link
+            href="/portal/billing"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 font-semibold transition"
+          >
+            <CreditCard className="w-3.5 h-3.5 text-sky-400" />
+            <span>{t.billingLink}</span>
+          </Link>
 
           <Link
             href="/portal/profile"

@@ -1,9 +1,22 @@
-﻿'use client';
+'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useLanguage } from '@/components/LanguageProvider';
 import { ClaimLeadButton } from '@/components/portal/ClaimLeadButton';
-import { MapPin, Clock, Phone, Mail, CheckCircle2, Lock, Languages, X } from 'lucide-react';
+import {
+  MapPin,
+  Clock,
+  Phone,
+  Mail,
+  CheckCircle2,
+  Lock,
+  Languages,
+  X,
+  CreditCard,
+  Search,
+  Filter,
+} from 'lucide-react';
 
 function formatPhoneDisplay(raw?: string | null): string {
   if (!raw) return '—';
@@ -53,12 +66,23 @@ const METHOD_LABELS = {
 
 const PORTAL_COPY = {
   es: {
+    planLabel: 'Plan actual',
+    statusActive: 'Activa',
+    statusTrialing: 'Prueba / Cortesía',
+    statusInactive: 'Sin suscripción activa',
+    monthlyUsage: 'Consumo mensual de leads',
+    unlimited: 'Ilimitado',
+    managePlan: 'Planes y facturación',
     availableTitle: 'Oportunidades Disponibles en Miami-Dade',
     availableSubtitle:
       'Leads verificados con consentimiento. Los datos de contacto se desbloquean al reclamar el lead.',
+    searchPlaceholder: 'Buscar por ciudad, ZIP o trabajo...',
+    urgencyAll: 'Todas las urgencias',
+    onlyMyZips: 'Solo mis ZIPs',
     emptyAvailablePrefix: 'No hay leads disponibles en este momento. Publica un lead como ',
     emptyAvailableBold: 'Available',
     emptyAvailableSuffix: ' desde el Panel Admin para verlo aquí.',
+    emptyFiltered: 'No hay oportunidades que coincidan con los filtros seleccionados.',
     tierPrefix: 'Nivel',
     ptsSuffix: 'pts',
     protectedContact: 'Contacto protegido',
@@ -77,12 +101,23 @@ const PORTAL_COPY = {
     translatedBadge: 'Traducción (ES)',
   },
   en: {
+    planLabel: 'Current plan',
+    statusActive: 'Active',
+    statusTrialing: 'Trial / Comp',
+    statusInactive: 'Inactive',
+    monthlyUsage: 'Monthly lead usage',
+    unlimited: 'Unlimited',
+    managePlan: 'Plans & billing',
     availableTitle: 'Available Opportunities in Miami-Dade',
     availableSubtitle:
       'Verified leads with documented consent. Contact details unlock once you claim a lead.',
+    searchPlaceholder: 'Search by city, ZIP, or job...',
+    urgencyAll: 'All urgencies',
+    onlyMyZips: 'Only my ZIPs',
     emptyAvailablePrefix: 'No available leads right now. Publish a lead as ',
     emptyAvailableBold: 'Available',
     emptyAvailableSuffix: ' from the Admin Panel to see it here.',
+    emptyFiltered: 'No opportunities match the selected filters.',
     tierPrefix: 'Tier',
     ptsSuffix: 'pts',
     protectedContact: 'Protected contact',
@@ -101,6 +136,16 @@ const PORTAL_COPY = {
     translatedBadge: 'Translation (EN)',
   },
 } as const;
+
+export interface PortalBillingSummary {
+  companyName: string | null;
+  isVerified: boolean;
+  serviceZips: string[];
+  subscriptionStatus: string;
+  planTier: string;
+  monthlyClaimLimit: number;
+  claimsThisMonth: number;
+}
 
 export interface PortalAvailableLead {
   id: string;
@@ -216,20 +261,151 @@ function TranslatableDescription({
 export function ContractorPortalClient({
   availableLeads,
   myAssignments,
+  billingSummary,
 }: {
   availableLeads: PortalAvailableLead[];
   myAssignments: PortalAssignmentItem[];
+  billingSummary?: PortalBillingSummary;
 }) {
   const { lang } = useLanguage();
   const t = PORTAL_COPY[lang];
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [urgencyFilter, setUrgencyFilter] = useState<string>('all');
+  const [onlyMyZips, setOnlyMyZips] = useState(false);
+
+  const zipSet = useMemo(
+    () => new Set((billingSummary?.serviceZips ?? []).map((z) => z.trim())),
+    [billingSummary?.serviceZips]
+  );
+
+  const filteredAvailableLeads = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return availableLeads.filter((lead) => {
+      if (urgencyFilter !== 'all' && lead.urgency !== urgencyFilter) return false;
+      if (onlyMyZips && zipSet.size > 0 && !zipSet.has(lead.zip_code.trim())) return false;
+      if (!q) return true;
+      return (
+        lead.city.toLowerCase().includes(q) ||
+        lead.zip_code.toLowerCase().includes(q) ||
+        lead.project_description.toLowerCase().includes(q)
+      );
+    });
+  }, [availableLeads, searchQuery, urgencyFilter, onlyMyZips, zipSet]);
+
+  const subStatus = billingSummary?.subscriptionStatus ?? 'inactive';
+  const planName = (billingSummary?.planTier ?? 'starter').toUpperCase();
+  const usedClaims = billingSummary?.claimsThisMonth ?? 0;
+  const claimLimit = billingSummary?.monthlyClaimLimit ?? 8;
+  const isUnlimited = claimLimit >= 9999;
+  const usagePercent = isUnlimited ? 15 : Math.min(100, Math.round((usedClaims / Math.max(claimLimit, 1)) * 100));
+
   return (
     <div className="space-y-10">
+      {billingSummary && (
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                {t.planLabel}:
+              </span>
+              <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-slate-900 text-white">
+                {planName}
+              </span>
+              <span
+                className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                  subStatus === 'active'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : subStatus === 'trialing'
+                    ? 'bg-sky-100 text-sky-800'
+                    : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                {subStatus === 'active'
+                  ? t.statusActive
+                  : subStatus === 'trialing'
+                  ? t.statusTrialing
+                  : t.statusInactive}
+              </span>
+            </div>
+
+            <div className="space-y-1 max-w-sm">
+              <div className="flex items-center justify-between text-xs text-slate-600">
+                <span>{t.monthlyUsage}</span>
+                <span className="font-semibold text-slate-800">
+                  {usedClaims} / {isUnlimited ? t.unlimited : claimLimit}
+                </span>
+              </div>
+              <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-sky-600 rounded-full transition-all"
+                  style={{ width: `${usagePercent}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <Link
+            href="/portal/billing"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shrink-0"
+          >
+            <CreditCard className="w-4 h-4 text-sky-400" />
+            {t.managePlan}
+          </Link>
+        </div>
+      )}
+
       <section className="space-y-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">{t.availableTitle}</h1>
           <p className="text-sm text-slate-600">{t.availableSubtitle}</p>
         </div>
+
+        {availableLeads.length > 0 && (
+          <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.searchPlaceholder}
+                className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+                <Filter className="w-3.5 h-3.5 text-slate-400" />
+                <select
+                  value={urgencyFilter}
+                  onChange={(e) => setUrgencyFilter(e.target.value)}
+                  className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-sky-600"
+                >
+                  <option value="all">{t.urgencyAll}</option>
+                  <option value="emergency">{URGENCY_LABELS[lang].emergency}</option>
+                  <option value="this_week">{URGENCY_LABELS[lang].this_week}</option>
+                  <option value="this_month">{URGENCY_LABELS[lang].this_month}</option>
+                  <option value="flexible">{URGENCY_LABELS[lang].flexible}</option>
+                </select>
+              </div>
+
+              {zipSet.size > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setOnlyMyZips((prev) => !prev)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                    onlyMyZips
+                      ? 'bg-sky-600 text-white border-sky-600'
+                      : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                  }`}
+                >
+                  {t.onlyMyZips} ({zipSet.size})
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {availableLeads.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-500">
@@ -237,9 +413,13 @@ export function ContractorPortalClient({
             <strong>{t.emptyAvailableBold}</strong>
             {t.emptyAvailableSuffix}
           </div>
+        ) : filteredAvailableLeads.length === 0 ? (
+          <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-500">
+            {t.emptyFiltered}
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {availableLeads.map((lead) => {
+            {filteredAvailableLeads.map((lead) => {
               const urgencyText =
                 URGENCY_LABELS[lang][lead.urgency as keyof (typeof URGENCY_LABELS)['es']] ||
                 lead.urgency;
