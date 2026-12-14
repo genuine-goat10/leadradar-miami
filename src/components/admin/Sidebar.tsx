@@ -1,11 +1,20 @@
-﻿'use client';
+'use client';
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { BrandLogo } from '@/components/BrandLogo';
 import { useLanguage } from '@/components/LanguageProvider';
-import { LayoutDashboard, Zap, Building2, LogOut, ShieldCheck, ExternalLink, Languages } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Zap,
+  Building2,
+  Users,
+  LogOut,
+  ShieldCheck,
+  ExternalLink,
+  Languages,
+} from 'lucide-react';
 
 const SIDEBAR_COPY = {
   es: {
@@ -13,6 +22,7 @@ const SIDEBAR_COPY = {
     dashboard: 'Dashboard',
     leads: 'Leads Electricidad',
     contractors: 'Contratistas',
+    team: 'Equipo y Roles',
     portal: 'Ver Portal Contratista',
     logout: 'Cerrar sesión',
   },
@@ -21,12 +31,19 @@ const SIDEBAR_COPY = {
     dashboard: 'Dashboard',
     leads: 'Electrical Leads',
     contractors: 'Contractors',
+    team: 'Team & Roles',
     portal: 'View Contractor Portal',
     logout: 'Sign out',
   },
 } as const;
 
-export function Sidebar({ userEmail }: { userEmail: string }) {
+export function Sidebar({
+  userEmail,
+  userRole = 'admin',
+}: {
+  userEmail: string;
+  userRole?: string;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const supabase = createClient();
@@ -37,6 +54,9 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
     { href: '/admin', label: t.dashboard, icon: LayoutDashboard },
     { href: '/admin/leads', label: t.leads, icon: Zap },
     { href: '/admin/contractors', label: t.contractors, icon: Building2 },
+    ...(userRole === 'admin'
+      ? [{ href: '/admin/team', label: t.team, icon: Users }]
+      : []),
     { href: '/portal', label: t.portal, icon: ExternalLink },
   ];
 

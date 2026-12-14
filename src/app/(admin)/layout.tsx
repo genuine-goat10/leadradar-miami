@@ -1,4 +1,4 @@
-﻿import { redirect } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { LanguageProvider } from '@/components/LanguageProvider';
@@ -34,7 +34,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <LanguageProvider>
       <div className="flex min-h-screen bg-slate-50">
-        <Sidebar userEmail={profile.email} />
+        <Sidebar userEmail={profile.email} userRole={profile.role} />
         <main className="flex-1 p-6 md:p-8 overflow-y-auto">{children}</main>
       </div>
     </LanguageProvider>

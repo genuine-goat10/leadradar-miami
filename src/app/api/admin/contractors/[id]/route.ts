@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { notifyContractorApproved } from '@/lib/notifications';
 
-async function authorizeAdmin() {
+async function authorizePanelMember() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -24,18 +24,20 @@ async function authorizeAdmin() {
     (user.app_metadata?.role as string | undefined) ??
     (user.user_metadata?.role as string | undefined);
 
-  if (profile?.role !== 'admin' && metaRole !== 'admin') {
-    return { ok: false as const, status: 403, error: 'Acceso restringido a administradores' };
+  const effectiveRole = profile?.role ?? metaRole ?? '';
+
+  if (!['admin', 'staff'].includes(effectiveRole)) {
+    return { ok: false as const, status: 403, error: 'Acceso restringido al equipo administrativo' };
   }
 
-  return { ok: true as const, adminDb };
+  return { ok: true as const, adminDb, role: effectiveRole };
 }
 
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await authorizeAdmin();
+  const auth = await authorizePanelMember();
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
@@ -64,10 +66,22 @@ export async function PATCH(
     typeof body.subscription_status === 'string' &&
     ['active', 'trialing', 'inactive'].includes(body.subscription_status)
   ) {
+    if (auth.role !== 'admin') {
+      return NextResponse.json(
+        { error: 'Solo un administrador principal puede modificar suscripciones o cortesías.' },
+        { status: 403 }
+      );
+    }
     updates.subscription_status = body.subscription_status;
   }
 
   if (typeof body.monthly_claim_limit === 'number' && body.monthly_claim_limit > 0) {
+    if (auth.role !== 'admin') {
+      return NextResponse.json(
+        { error: 'Solo un administrador principal puede modificar límites de plan.' },
+        { status: 403 }
+      );
+    }
     updates.monthly_claim_limit = body.monthly_claim_limit;
   }
 
@@ -105,9 +119,16 @@ export async function DELETE(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await authorizeAdmin();
+  const auth = await authorizePanelMember();
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  if (auth.role !== 'admin') {
+    return NextResponse.json(
+      { error: 'Solo un administrador principal puede eliminar cuentas.' },
+      { status: 403 }
+    );
   }
 
   const { id } = await context.params;
