@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — LeadRadar Miami | Ridge Dev LLC",
+  title: "Privacy Policy €” LeadRadar Miami | Ridge Dev LLC",
   description:
     "Official privacy policy for LeadRadar Miami, a local service inquiry platform operated by Ridge Dev LLC.",
 };
@@ -15,7 +15,7 @@ export default function LeadRadarPrivacyPage() {
           href="/"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition hover:text-slate-900"
         >
-          ← Back to LeadRadar Miami
+          † Back to LeadRadar Miami
         </Link>
 
         <div className="mt-5 border-b border-slate-200 pb-5">
@@ -23,7 +23,7 @@ export default function LeadRadarPrivacyPage() {
             Platform Privacy Policy
           </span>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-            Privacy Policy — LeadRadar Miami
+            Privacy Policy €” LeadRadar Miami
           </h1>
           <p className="mt-2 text-sm text-slate-500">
             Effective Date: January 2027 · Operator:{" "}

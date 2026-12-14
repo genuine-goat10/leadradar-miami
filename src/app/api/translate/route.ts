@@ -7,7 +7,7 @@ const translateSchema = z.object({
 });
 
 function detectSourceLang(text: string, targetLang: 'es' | 'en'): 'es' | 'en' {
-  const spanishHints = /[áéíóúñ¿¡]|\b(el|la|los|las|un|una|para|con|por|que|del|sin|luz|cable|panel|enchufe|corto|breaker|toma|corriente|casa|cuarto|cocina|no funciona|arreglar|instalar)\b/i;
+  const spanishHints = /[Ã¡Ã©Ã­Ã³ÃºÃ±¿¡]|\b(el|la|los|las|un|una|para|con|por|que|del|sin|luz|cable|panel|enchufe|corto|breaker|toma|corriente|casa|cuarto|cocina|no funciona|arreglar|instalar)\b/i;
   if (spanishHints.test(text)) {
     return targetLang === 'es' ? 'en' : 'es';
   }
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
     const parsed = translateSchema.safeParse(body);
 
     if (!parsed.success) {
-      return NextResponse.json({ error: 'Solicitud de traducción inválida' }, { status: 400 });
+      return NextResponse.json({ error: 'Solicitud de traducciÃ³n invÃ¡lida' }, { status: 400 });
     }
 
     const { text, targetLang } = parsed.data;

@@ -9,10 +9,10 @@ const COPY = {
   es: {
     title: 'Evidencia de Trabajo Completado (Bloqueado)',
     noNotes: 'Sin notas adicionales del contratista.',
-    viewPhoto: 'Abrir foto en tamaño completo',
-    reopenBtn: 'Reabrir por auditoría',
+    viewPhoto: 'Abrir foto en tamaÃ±o completo',
+    reopenBtn: 'Reabrir por auditorÃ­a',
     reopening: 'Reabriendo...',
-    confirmReopen: '¿Seguro que deseas desbloquear este lead y devolverlo a estado Verificado por auditoría?',
+    confirmReopen: '¿Seguro que deseas desbloquear este lead y devolverlo a estado Verificado por auditorÃ­a?',
     errorReopen: 'No se pudo reabrir el lead.',
   },
   en: {
@@ -71,7 +71,7 @@ export function WorkProofAuditCard({
           </h3>
           {completedAt && (
             <span className="text-[11px] text-emerald-700">
-              • {new Date(completedAt).toLocaleString()}
+              €¢ {new Date(completedAt).toLocaleString()}
             </span>
           )}
         </div>

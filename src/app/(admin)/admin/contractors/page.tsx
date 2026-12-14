@@ -34,7 +34,7 @@ export default async function AdminContractorsPage() {
     return {
       id: c.id,
       company_name: c.company_name ?? 'Sin nombre',
-      contact_name: c.contact_name ?? '—',
+      contact_name: c.contact_name ?? '€”',
       license_number: c.license_number ?? null,
       phone: c.phone ?? '',
       email: c.email ?? '',

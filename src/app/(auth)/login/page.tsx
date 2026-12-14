@@ -11,29 +11,29 @@ import { ArrowLeft, Building2, Lock, Mail } from 'lucide-react';
 const LOGIN_COPY = {
   es: {
     subtitle: 'Panel de Inteligencia Comercial',
-    signInTitle: 'Iniciar sesión',
+    signInTitle: 'Iniciar sesiÃ³n',
     signUpTitle: 'Crear cuenta',
-    forgotTitle: 'Recuperar contraseña',
-    forgotSubtitle: 'Ingresa tu correo y te enviaremos un enlace seguro para crear una nueva contraseña.',
+    forgotTitle: 'Recuperar contraseÃ±a',
+    forgotSubtitle: 'Ingresa tu correo y te enviaremos un enlace seguro para crear una nueva contraseÃ±a.',
     fullNameLabel: 'Nombre completo',
     fullNamePlaceholder: 'Ej. Julio Camacho',
-    emailLabel: 'Correo electrónico',
-    passwordLabel: 'Contraseña',
-    forgotLink: '¿Olvidaste tu contraseña?',
-    sendResetBtn: 'Enviar enlace de recuperación',
+    emailLabel: 'Correo electrÃ³nico',
+    passwordLabel: 'ContraseÃ±a',
+    forgotLink: '¿Olvidaste tu contraseÃ±a?',
+    sendResetBtn: 'Enviar enlace de recuperaciÃ³n',
     resetSentSuccess:
-      'Si el correo está registrado, recibirás un enlace en unos segundos para restablecer tu contraseña. Revisa también la carpeta de spam.',
-    backToSignIn: 'Volver a iniciar sesión',
+      'Si el correo estÃ¡ registrado, recibirÃ¡s un enlace en unos segundos para restablecer tu contraseÃ±a. Revisa tambiÃ©n la carpeta de spam.',
+    backToSignIn: 'Volver a iniciar sesiÃ³n',
     processing: 'Procesando...',
     signUpBtn: 'Registrarse',
     signInBtn: 'Entrar al Panel',
     signUpSuccess:
-      'Cuenta creada. Si tienes confirmación de email activa, revisa tu correo; si no, ya puedes iniciar sesión.',
-    toggleToSignIn: '¿Ya tienes cuenta? Inicia sesión',
+      'Cuenta creada. Si tienes confirmaciÃ³n de email activa, revisa tu correo; si no, ya puedes iniciar sesiÃ³n.',
+    toggleToSignIn: '¿Ya tienes cuenta? Inicia sesiÃ³n',
     toggleToSignUp: '¿Primera vez? Crea tu cuenta',
-    contractorPrompt: '¿Eres electricista o compañía eléctrica en Miami-Dade?',
-    contractorLink: 'Registra tu empresa aquí',
-    authError: 'Error de autenticación',
+    contractorPrompt: '¿Eres electricista o compaÃ±Ã­a elÃ©ctrica en Miami-Dade?',
+    contractorLink: 'Registra tu empresa aquÃ­',
+    authError: 'Error de autenticaciÃ³n',
   },
   en: {
     subtitle: 'Commercial Intelligence Platform',
@@ -237,7 +237,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
-                  placeholder="••••••••"
+                  placeholder="€¢€¢€¢€¢€¢€¢€¢€¢"
                 />
               </div>
             </div>

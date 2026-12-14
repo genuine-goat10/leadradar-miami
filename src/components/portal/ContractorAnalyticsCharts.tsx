@@ -19,13 +19,13 @@ export interface ContractorChartsProps {
 
 const COPY = {
   es: {
-    activityTitle: 'Mi Actividad y Conversión',
+    activityTitle: 'Mi Actividad y ConversiÃ³n',
     activitySub: 'Resumen de oportunidades y cierres',
     available: 'Disponibles ahora',
     claimed: 'Leads reclamados',
     completed: 'Trabajos resueltos',
     urgencyTitle: 'Demanda por Urgencia',
-    urgencySub: 'Distribución de leads disponibles y tuyos',
+    urgencySub: 'DistribuciÃ³n de leads disponibles y tuyos',
     emergency: 'Emergencia hoy',
     thisWeek: 'Esta semana',
     thisMonth: 'Este mes',
@@ -91,7 +91,7 @@ export function ContractorAnalyticsCharts({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-      {/* Gráfico 1: Actividad y Conversión */}
+      {/* GrÃ¡fico 1: Actividad y ConversiÃ³n */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -122,7 +122,7 @@ export function ContractorAnalyticsCharts({
         </div>
       </div>
 
-      {/* Gráfico 2: Urgencia de Trabajos */}
+      {/* GrÃ¡fico 2: Urgencia de Trabajos */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -153,7 +153,7 @@ export function ContractorAnalyticsCharts({
         </div>
       </div>
 
-      {/* Gráfico 3: Anillo de Cuota Mensual */}
+      {/* GrÃ¡fico 3: Anillo de Cuota Mensual */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -189,7 +189,7 @@ export function ContractorAnalyticsCharts({
               />
             </svg>
             <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-slate-900">
-              {isUnlimited ? '∞' : `${pct}%`}
+              {isUnlimited ? 'ˆž' : `${pct}%`}
             </span>
           </div>
 

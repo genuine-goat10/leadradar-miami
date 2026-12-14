@@ -6,13 +6,13 @@ import { PublicLeadForm } from '@/components/public/PublicLeadForm';
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Header + Hero oscuro con cuadrícula técnica */}
+      {/* Header + Hero oscuro con cuadrÃ­cula tÃ©cnica */}
       <div className="bg-slate-950 bg-tech-grid text-white relative overflow-hidden border-b border-slate-800">
         <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[640px] h-[280px] bg-emerald-500/15 blur-3xl rounded-full" />
 
         <header className="relative z-10 border-b border-slate-800/80 backdrop-blur-md bg-slate-950/70">
           <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
-            <BrandLogo subtitle="Electricidad • Miami-Dade County" />
+            <BrandLogo subtitle="Electricidad €¢ Miami-Dade County" />
 
             <Link
               href="/login"
@@ -32,7 +32,7 @@ export default function HomePage() {
             Electricistas verificados para tu hogar o negocio
           </h1>
           <p className="text-sm md:text-base text-slate-300 max-w-xl mx-auto mb-6">
-            Paneles eléctricos, cargadores EV, fallas de breakers y proyectos comerciales. Recibe contacto directo solo de contratistas autorizados.
+            Paneles elÃ©ctricos, cargadores EV, fallas de breakers y proyectos comerciales. Recibe contacto directo solo de contratistas autorizados.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-300">
@@ -43,7 +43,7 @@ export default function HomePage() {
               <MapPin className="w-3.5 h-3.5 text-amber-400" /> Hialeah, Miami Lakes, Doral y todo Miami-Dade
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-800">
-              <Clock className="w-3.5 h-3.5 text-emerald-400" /> Atención bilingüe ES / EN
+              <Clock className="w-3.5 h-3.5 text-emerald-400" /> AtenciÃ³n bilingÃ¼e ES / EN
             </span>
           </div>
         </div>
@@ -56,9 +56,9 @@ export default function HomePage() {
 
       <footer className="py-6 text-center text-xs text-slate-500 border-t border-slate-200 bg-white px-4">
         <p>
-          © {new Date().getFullYear()} LeadRadar Miami • Operado por{' '}
-          <span className="font-semibold text-slate-700">Ridge Dev LLC</span> •
-          Plataforma de Conexión Eléctrica en Miami-Dade County
+          © {new Date().getFullYear()} LeadRadar Miami €¢ Operado por{' '}
+          <span className="font-semibold text-slate-700">Ridge Dev LLC</span> €¢
+          Plataforma de ConexiÃ³n ElÃ©ctrica en Miami-Dade County
         </p>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-4">
           <a
@@ -67,7 +67,7 @@ export default function HomePage() {
           >
             Privacy Policy
           </a>
-          <span>•</span>
+          <span>€¢</span>
           <a
             href="/terms/leadradar"
             className="font-medium text-slate-600 underline hover:text-slate-900"

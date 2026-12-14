@@ -9,7 +9,7 @@ const ACTION_COPY = {
   es: {
     verify: 'Marcar Verificado',
     publish: 'Publicar a Empresas (Available)',
-    consentTooltip: 'Requiere consentimiento vÃƒÂ¡lido para publicar a empresas',
+    consentTooltip: 'Requiere consentimiento vÃƒÆ’Ã‚¡lido para publicar a empresas',
     archive: 'Archivar',
   },
   en: {

@@ -11,17 +11,17 @@ import { ArrowLeft, CheckCircle2, Lock } from 'lucide-react';
 const RESET_COPY = {
   es: {
     subtitle: 'Seguridad de Cuenta',
-    title: 'Crear nueva contraseña',
-    description: 'Elige una contraseña segura de al menos 8 caracteres para tu cuenta.',
-    newPasswordLabel: 'Nueva contraseña',
-    confirmPasswordLabel: 'Confirmar nueva contraseña',
-    saveBtn: 'Guardar nueva contraseña',
+    title: 'Crear nueva contraseÃ±a',
+    description: 'Elige una contraseÃ±a segura de al menos 8 caracteres para tu cuenta.',
+    newPasswordLabel: 'Nueva contraseÃ±a',
+    confirmPasswordLabel: 'Confirmar nueva contraseÃ±a',
+    saveBtn: 'Guardar nueva contraseÃ±a',
     saving: 'Actualizando...',
-    mismatchError: 'Las contraseñas no coinciden.',
-    minLengthError: 'La contraseña debe tener al menos 8 caracteres.',
-    sessionError: 'El enlace de recuperación expiró o ya fue utilizado. Solicita uno nuevo desde el inicio de sesión.',
-    successMsg: 'Contraseña actualizada correctamente. Redirigiendo a tu panel...',
-    backToLogin: 'Ir al inicio de sesión',
+    mismatchError: 'Las contraseÃ±as no coinciden.',
+    minLengthError: 'La contraseÃ±a debe tener al menos 8 caracteres.',
+    sessionError: 'El enlace de recuperaciÃ³n expirÃ³ o ya fue utilizado. Solicita uno nuevo desde el inicio de sesiÃ³n.',
+    successMsg: 'ContraseÃ±a actualizada correctamente. Redirigiendo a tu panel...',
+    backToLogin: 'Ir al inicio de sesiÃ³n',
   },
   en: {
     subtitle: 'Account Security',
@@ -151,7 +151,7 @@ export default function ResetPasswordPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
-                  placeholder="••••••••"
+                  placeholder="€¢€¢€¢€¢€¢€¢€¢€¢"
                 />
               </div>
             </div>
@@ -169,7 +169,7 @@ export default function ResetPasswordPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
-                  placeholder="••••••••"
+                  placeholder="€¢€¢€¢€¢€¢€¢€¢€¢"
                 />
               </div>
             </div>
