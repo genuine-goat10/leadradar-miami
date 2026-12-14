@@ -16,8 +16,8 @@ interface AdminDashboardHomeProps {
 
 const DASHBOARD_COPY = {
   es: {
-    title: 'Panel de Control â‚¬• LeadRadar Miami',
-    subtitle: 'MÃƒÂ©tricas en tiempo real de oportunidades elÃƒÂ©ctricas, zonas de demanda y red de contratistas.',
+    title: 'Panel de Control •‚¬• LeadRadar Miami',
+    subtitle: 'M•tricas en tiempo real de oportunidades el•ctricas, zonas de demanda y red de contratistas.',
     kpiTotal: 'Total Leads',
     kpiAvailable: 'Disponibilidad de Trabajos',
     kpiResolved: 'Resueltos (Closed Won)',
@@ -28,7 +28,7 @@ const DASHBOARD_COPY = {
     manageContractorsSub: 'Aprobar licencias, planes y notificaciones WhatsApp',
   },
   en: {
-    title: 'Control Panel â‚¬• LeadRadar Miami',
+    title: 'Control Panel •‚¬• LeadRadar Miami',
     subtitle: 'Real-time metrics for electrical opportunities, high-demand areas, and contractor network.',
     kpiTotal: 'Total Leads',
     kpiAvailable: 'Job Availability',

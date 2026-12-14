@@ -9,10 +9,10 @@ const COPY = {
   es: {
     title: 'Evidencia de Trabajo Completado (Bloqueado)',
     noNotes: 'Sin notas adicionales del contratista.',
-    viewPhoto: 'Abrir foto en tamaÃ±o completo',
-    reopenBtn: 'Reabrir por auditorÃ­a',
+    viewPhoto: 'Abrir foto en tama•o completo',
+    reopenBtn: 'Reabrir por auditor•a',
     reopening: 'Reabriendo...',
-    confirmReopen: '¿Seguro que deseas desbloquear este lead y devolverlo a estado Verificado por auditorÃ­a?',
+    confirmReopen: '•Seguro que deseas desbloquear este lead y devolverlo a estado Verificado por auditor•a?',
     errorReopen: 'No se pudo reabrir el lead.',
   },
   en: {
