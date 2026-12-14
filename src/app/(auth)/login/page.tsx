@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -6,17 +6,24 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useLanguage } from '@/components/LanguageProvider';
 import { BrandLogo } from '@/components/BrandLogo';
-import { Building2, Lock, Mail } from 'lucide-react';
+import { ArrowLeft, Building2, Lock, Mail } from 'lucide-react';
 
 const LOGIN_COPY = {
   es: {
     subtitle: 'Panel de Inteligencia Comercial',
     signInTitle: 'Iniciar sesión',
     signUpTitle: 'Crear cuenta',
+    forgotTitle: 'Recuperar contraseña',
+    forgotSubtitle: 'Ingresa tu correo y te enviaremos un enlace seguro para crear una nueva contraseña.',
     fullNameLabel: 'Nombre completo',
     fullNamePlaceholder: 'Ej. Julio Camacho',
     emailLabel: 'Correo electrónico',
     passwordLabel: 'Contraseña',
+    forgotLink: '¿Olvidaste tu contraseña?',
+    sendResetBtn: 'Enviar enlace de recuperación',
+    resetSentSuccess:
+      'Si el correo está registrado, recibirás un enlace en unos segundos para restablecer tu contraseña. Revisa también la carpeta de spam.',
+    backToSignIn: 'Volver a iniciar sesión',
     processing: 'Procesando...',
     signUpBtn: 'Registrarse',
     signInBtn: 'Entrar al Panel',
@@ -32,10 +39,17 @@ const LOGIN_COPY = {
     subtitle: 'Commercial Intelligence Platform',
     signInTitle: 'Sign in',
     signUpTitle: 'Create account',
+    forgotTitle: 'Reset password',
+    forgotSubtitle: 'Enter your email address and we will send you a secure link to set a new password.',
     fullNameLabel: 'Full name',
     fullNamePlaceholder: 'e.g. Julio Camacho',
     emailLabel: 'Email address',
     passwordLabel: 'Password',
+    forgotLink: 'Forgot password?',
+    sendResetBtn: 'Send recovery link',
+    resetSentSuccess:
+      'If that email is registered, you will receive a password reset link shortly. Please also check your spam folder.',
+    backToSignIn: 'Back to sign in',
     processing: 'Processing...',
     signUpBtn: 'Sign up',
     signInBtn: 'Sign in',
@@ -49,15 +63,17 @@ const LOGIN_COPY = {
   },
 } as const;
 
+type AuthMode = 'signin' | 'signup' | 'forgot';
+
 export default function LoginPage() {
   const router = useRouter();
   const supabase = createClient();
   const { lang, setLang } = useLanguage();
   const t = LOGIN_COPY[lang];
 
+  const [mode, setMode] = useState<AuthMode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isSignUp, setIsSignUp] = useState(false);
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -70,7 +86,14 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      if (isSignUp) {
+      if (mode === 'forgot') {
+        const redirectTo = `${window.location.origin}/auth/callback?next=/auth/reset-password`;
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo,
+        });
+        if (resetError) throw resetError;
+        setMessage(t.resetSentSuccess);
+      } else if (mode === 'signup') {
         const { error: signUpError } = await supabase.auth.signUp({
           email,
           password,
@@ -80,7 +103,7 @@ export default function LoginPage() {
         });
         if (signUpError) throw signUpError;
         setMessage(t.signUpSuccess);
-        setIsSignUp(false);
+        setMode('signin');
       } else {
         const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
           email,
@@ -127,9 +150,18 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <h2 className="text-lg font-bold text-slate-900">
-          {isSignUp ? t.signUpTitle : t.signInTitle}
-        </h2>
+        <div className="space-y-1">
+          <h2 className="text-lg font-bold text-slate-900">
+            {mode === 'forgot'
+              ? t.forgotTitle
+              : mode === 'signup'
+              ? t.signUpTitle
+              : t.signInTitle}
+          </h2>
+          {mode === 'forgot' && (
+            <p className="text-xs text-slate-500">{t.forgotSubtitle}</p>
+          )}
+        </div>
 
         {error && (
           <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
@@ -143,7 +175,7 @@ export default function LoginPage() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {isSignUp && (
+          {mode === 'signup' && (
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">
                 {t.fullNameLabel}
@@ -176,56 +208,99 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              {t.passwordLabel}
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
-                placeholder="••••••••"
-              />
+          {mode !== 'forgot' && (
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-sm font-medium text-slate-700">
+                  {t.passwordLabel}
+                </label>
+                {mode === 'signin' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('forgot');
+                      setError(null);
+                      setMessage(null);
+                    }}
+                    className="text-xs font-medium text-sky-700 hover:text-sky-800 hover:underline"
+                  >
+                    {t.forgotLink}
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
+                  placeholder="••••••••"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <button
             type="submit"
             disabled={loading}
             className="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 rounded-lg transition disabled:opacity-50"
           >
-            {loading ? t.processing : isSignUp ? t.signUpBtn : t.signInBtn}
+            {loading
+              ? t.processing
+              : mode === 'forgot'
+              ? t.sendResetBtn
+              : mode === 'signup'
+              ? t.signUpBtn
+              : t.signInBtn}
           </button>
         </form>
 
-        <div className="bg-sky-50/80 border border-sky-200/80 rounded-xl p-3.5 text-center space-y-1">
-          <p className="text-xs text-slate-700">{t.contractorPrompt}</p>
-          <Link
-            href="/register-contractor"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 hover:text-sky-800 underline"
-          >
-            <Building2 className="w-3.5 h-3.5" />
-            {t.contractorLink}
-          </Link>
-        </div>
+        {mode === 'forgot' ? (
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('signin');
+                setError(null);
+                setMessage(null);
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 underline"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              {t.backToSignIn}
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="bg-sky-50/80 border border-sky-200/80 rounded-xl p-3.5 text-center space-y-1">
+              <p className="text-xs text-slate-700">{t.contractorPrompt}</p>
+              <Link
+                href="/register-contractor"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 hover:text-sky-800 underline"
+              >
+                <Building2 className="w-3.5 h-3.5" />
+                {t.contractorLink}
+              </Link>
+            </div>
 
-        <div className="text-center">
-          <button
-            type="button"
-            onClick={() => {
-              setIsSignUp(!isSignUp);
-              setError(null);
-            }}
-            className="text-xs text-slate-500 hover:text-slate-900 underline"
-          >
-            {isSignUp ? t.toggleToSignIn : t.toggleToSignUp}
-          </button>
-        </div>
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode(mode === 'signup' ? 'signin' : 'signup');
+                  setError(null);
+                  setMessage(null);
+                }}
+                className="text-xs text-slate-500 hover:text-slate-900 underline"
+              >
+                {mode === 'signup' ? t.toggleToSignIn : t.toggleToSignUp}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
