@@ -610,6 +610,13 @@ export function ContractorPortalClient({
                       </a>
                     </div>
                   )}
+
+              <CompleteWorkBox
+                leadId={lead.id}
+                completedAt={item.completed_at}
+                completionNotes={item.completion_notes}
+                completionPhotoUrl={item.completion_photo_url}
+              />
                 </div>
               );
             })}
