@@ -46,7 +46,7 @@ export function WorkProofAuditCard({
     if (!window.confirm(t.confirmReopen)) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/leads/${leadId}`, {
+      const res = await fetch(`/api/leads/${leadId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'verified', forceReopen: true }),

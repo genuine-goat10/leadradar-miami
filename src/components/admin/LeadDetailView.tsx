@@ -71,8 +71,8 @@ const DETAIL_COPY = {
     source: 'Fuente',
     contactTitle: 'Datos de Contacto (PII Protegida)',
     noName: 'No disponible',
-    consentValid: 'Consentimiento documentado registrado. Apto para distribuCIÓN.',
-    consentInvalid: 'Sin consentimiento v • lido. Bloqueado para distribuCIÓN autom • tica.',
+    consentValid: 'Consentimiento documentado registrado. Apto para distribución.',
+    consentInvalid: 'Sin consentimiento válido. Bloqueado para distribución automática.',
     defaultService: 'Electricidad',
   },
   en: {
@@ -305,7 +305,7 @@ export function LeadDetailView({ lead }: { lead: LeadDetailData }) {
               </p>
               <p className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-slate-400" />
-                {contact?.email ?? ' • '}
+                {contact?.email || '\u2014'}
               </p>
               <p className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-sky-600" />
