@@ -45,16 +45,32 @@ export async function PATCH(
   }
 
   const body = await request.json();
-  if (typeof body.is_verified !== 'boolean') {
-    return NextResponse.json({ error: 'Valor is_verified inválido' }, { status: 400 });
+  const updates: Record<string, unknown> = {
+    updated_at: new Date().toISOString(),
+  };
+
+  if (typeof body.is_verified === 'boolean') {
+    updates.is_verified = body.is_verified;
+  }
+
+  if (
+    typeof body.subscription_status === 'string' &&
+    ['active', 'trialing', 'inactive'].includes(body.subscription_status)
+  ) {
+    updates.subscription_status = body.subscription_status;
+  }
+
+  if (typeof body.monthly_claim_limit === 'number' && body.monthly_claim_limit > 0) {
+    updates.monthly_claim_limit = body.monthly_claim_limit;
+  }
+
+  if (Object.keys(updates).length === 1) {
+    return NextResponse.json({ error: 'No hay campos válidos para actualizar' }, { status: 400 });
   }
 
   const { data, error } = await auth.adminDb
     .from('contractor_profiles')
-    .update({
-      is_verified: body.is_verified,
-      updated_at: new Date().toISOString(),
-    })
+    .update(updates)
     .eq('id', id)
     .select()
     .maybeSingle();
