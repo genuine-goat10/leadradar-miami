@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { notifyNewContractorRegistered } from '@/lib/notifications';
 
 const registerSchema = z.object({
   company_name: z.string().trim().min(2).max(120),
@@ -87,6 +88,15 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
+
+    await notifyNewContractorRegistered({
+      companyName: company_name,
+      contactName: contact_name,
+      licenseNumber: license_number || null,
+      phone: cleanPhone,
+      email,
+      serviceZips: service_zips ?? [],
+    });
 
     return NextResponse.json({ ok: true, userId }, { status: 201 });
   } catch (err: unknown) {

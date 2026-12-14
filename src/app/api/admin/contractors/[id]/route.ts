@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { notifyContractorApproved } from '@/lib/notifications';
 
 async function authorizeAdmin() {
   const supabase = await createClient();
@@ -44,6 +45,12 @@ export async function PATCH(
     return NextResponse.json({ error: 'Falta el ID del contratista' }, { status: 400 });
   }
 
+  const { data: before } = await auth.adminDb
+    .from('contractor_profiles')
+    .select('is_verified')
+    .eq('id', id)
+    .maybeSingle();
+
   const body = await request.json();
   const updates: Record<string, unknown> = {
     updated_at: new Date().toISOString(),
@@ -81,6 +88,14 @@ export async function PATCH(
 
   if (!data) {
     return NextResponse.json({ error: 'Contratista no encontrado' }, { status: 404 });
+  }
+
+  if (body.is_verified === true && before?.is_verified === false && data.email) {
+    await notifyContractorApproved({
+      companyName: data.company_name,
+      contactName: data.contact_name,
+      email: data.email,
+    });
   }
 
   return NextResponse.json({ contractor: data });
