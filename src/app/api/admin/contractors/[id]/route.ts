@@ -1,0 +1,130 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+
+async function authorizeAdmin() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false as const, status: 401, error: 'No autorizado' };
+  }
+
+  const adminDb = createAdminClient();
+  const { data: profile } = await adminDb
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  const metaRole =
+    (user.app_metadata?.role as string | undefined) ??
+    (user.user_metadata?.role as string | undefined);
+
+  if (profile?.role !== 'admin' && metaRole !== 'admin') {
+    return { ok: false as const, status: 403, error: 'Acceso restringido a administradores' };
+  }
+
+  return { ok: true as const, adminDb };
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await authorizeAdmin();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  const { id } = await context.params;
+  if (!id) {
+    return NextResponse.json({ error: 'Falta el ID del contratista' }, { status: 400 });
+  }
+
+  const body = await request.json();
+  if (typeof body.is_verified !== 'boolean') {
+    return NextResponse.json({ error: 'Valor is_verified inválido' }, { status: 400 });
+  }
+
+  const { data, error } = await auth.adminDb
+    .from('contractor_profiles')
+    .update({
+      is_verified: body.is_verified,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id)
+    .select()
+    .maybeSingle();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  if (!data) {
+    return NextResponse.json({ error: 'Contratista no encontrado' }, { status: 404 });
+  }
+
+  return NextResponse.json({ contractor: data });
+}
+
+export async function DELETE(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await authorizeAdmin();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  const { id } = await context.params;
+  if (!id) {
+    return NextResponse.json({ error: 'Falta el ID del contratista' }, { status: 400 });
+  }
+
+  const { data: existing, error: fetchError } = await auth.adminDb
+    .from('contractor_profiles')
+    .select('id, auth_user_id, email')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (fetchError) {
+    return NextResponse.json({ error: fetchError.message }, { status: 500 });
+  }
+
+  if (!existing) {
+    return NextResponse.json({ error: 'Contratista no encontrado' }, { status: 404 });
+  }
+
+  await auth.adminDb
+    .from('lead_assignments')
+    .delete()
+    .eq('contractor_user_id', existing.auth_user_id ?? id);
+
+  const { error: deleteProfileError } = await auth.adminDb
+    .from('contractor_profiles')
+    .delete()
+    .eq('id', id);
+
+  if (deleteProfileError) {
+    return NextResponse.json({ error: deleteProfileError.message }, { status: 500 });
+  }
+
+  let authUserId = existing.auth_user_id as string | null;
+  if (!authUserId && existing.email) {
+    const { data: usersList } = await auth.adminDb.auth.admin.listUsers();
+    const matched = usersList?.users?.find(
+      (u) => u.email?.toLowerCase() === existing.email?.toLowerCase()
+    );
+    if (matched) authUserId = matched.id;
+  }
+
+  if (authUserId) {
+    await auth.adminDb.from('profiles').delete().eq('id', authUserId);
+    await auth.adminDb.auth.admin.deleteUser(authUserId);
+  }
+
+  return NextResponse.json({ deleted: true, id });
+}

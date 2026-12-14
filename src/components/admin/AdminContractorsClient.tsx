@@ -1,9 +1,9 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/components/LanguageProvider';
-import { CheckCircle2, Clock, Phone, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Clock, Phone, ShieldCheck, Trash2 } from 'lucide-react';
 
 function formatPhoneDisplay(raw?: string | null): string {
   if (!raw) return '—';
@@ -15,7 +15,7 @@ function formatPhoneDisplay(raw?: string | null): string {
 }
 
 export interface AdminContractorItem {
-  id: number;
+  id: number | string;
   company_name: string;
   contact_name: string;
   license_number: string | null;
@@ -29,7 +29,7 @@ export interface AdminContractorItem {
 const COPY = {
   es: {
     title: 'Empresas Contratistas',
-    subtitle: 'Revisa licencias y aprueba electricistas registrados en Miami-Dade',
+    subtitle: 'Revisa licencias, aprueba o elimina contratistas registrados en Miami-Dade',
     colCompany: 'Empresa / Contacto',
     colLicense: 'Licencia',
     colPhone: 'Teléfono',
@@ -42,10 +42,13 @@ const COPY = {
     pending: 'Pendiente',
     approve: 'Aprobar',
     revoke: 'Revocar',
+    delete: 'Eliminar',
+    confirmDelete: '¿Eliminar permanentemente a este contratista y su cuenta de acceso?',
+    errorAction: 'No se pudo completar la acción con el contratista.',
   },
   en: {
     title: 'Registered Contractors',
-    subtitle: 'Review licenses and verify electrical companies across Miami-Dade',
+    subtitle: 'Review licenses, verify or delete electrical contractors across Miami-Dade',
     colCompany: 'Company / Contact',
     colLicense: 'License',
     colPhone: 'Phone',
@@ -58,6 +61,9 @@ const COPY = {
     pending: 'Pending',
     approve: 'Approve',
     revoke: 'Revoke',
+    delete: 'Delete',
+    confirmDelete: 'Permanently delete this contractor and their login account?',
+    errorAction: 'Could not complete action for this contractor.',
   },
 } as const;
 
@@ -69,17 +75,44 @@ export function AdminContractorsClient({
   const router = useRouter();
   const { lang } = useLanguage();
   const t = COPY[lang];
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<number | string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  async function toggleVerify(id: number, nextValue: boolean) {
+  async function toggleVerify(id: number | string, nextValue: boolean) {
     setBusyId(id);
-    await fetch(`/api/admin/contractors/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ is_verified: nextValue }),
-    });
-    setBusyId(null);
-    router.refresh();
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/admin/contractors/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_verified: nextValue }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || t.errorAction);
+      router.refresh();
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : t.errorAction);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDelete(id: number | string) {
+    if (!window.confirm(t.confirmDelete)) return;
+    setBusyId(id);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/admin/contractors/${id}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || t.errorAction);
+      router.refresh();
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : t.errorAction);
+    } finally {
+      setBusyId(null);
+    }
   }
 
   return (
@@ -88,6 +121,12 @@ export function AdminContractorsClient({
         <h1 className="text-2xl font-bold text-slate-900">{t.title}</h1>
         <p className="text-sm text-slate-500">{t.subtitle}</p>
       </div>
+
+      {errorMsg && (
+        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs font-medium text-red-700">
+          {errorMsg}
+        </div>
+      )}
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
@@ -142,19 +181,31 @@ export function AdminContractorsClient({
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        disabled={busyId === c.id}
-                        onClick={() => toggleVerify(c.id, !c.is_verified)}
-                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition disabled:opacity-50 ${
-                          c.is_verified
-                            ? 'bg-slate-200 hover:bg-slate-300 text-slate-800'
-                            : 'bg-sky-600 hover:bg-sky-700 text-white'
-                        }`}
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                        {c.is_verified ? t.revoke : t.approve}
-                      </button>
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={busyId === c.id}
+                          onClick={() => toggleVerify(c.id, !c.is_verified)}
+                          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition disabled:opacity-50 ${
+                            c.is_verified
+                              ? 'bg-slate-200 hover:bg-slate-300 text-slate-800'
+                              : 'bg-sky-600 hover:bg-sky-700 text-white'
+                          }`}
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          {c.is_verified ? t.revoke : t.approve}
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busyId === c.id}
+                          onClick={() => handleDelete(c.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition disabled:opacity-50"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          {t.delete}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
