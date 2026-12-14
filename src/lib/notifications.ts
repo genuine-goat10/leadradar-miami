@@ -203,7 +203,7 @@ export async function notifyContractorApproved(payload: {
         <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">Verificaci • n de contratista completada</p>
       </div>
       <div style="border: 1px solid #e2e8f0; border-top: none; padding: 22px; border-radius: 0 0 12px 12px;">
-        <h2 style="margin: 0 0 10px; font-size: 18px;">•Bienvenido, ${payload.companyName}!</h2>
+        <h2 style="margin: 0 0 10px; font-size: 18px;">Bienvenido, ${payload.companyName}!</h2>
         <p style="font-size: 14px; line-height: 1.6; margin: 0 0 16px;">
           Hola ${payload.contactName}, hemos verificado el perfil de tu empresa. Ya puedes ingresar a tu portal para revisar solicitudes el • ctricas disponibles en Miami-Dade County.
         </p>
