@@ -1,9 +1,11 @@
-'use client';
+﻿'use client';
 
 import { useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useLanguage } from '@/components/LanguageProvider';
 import {
   ArrowDownRight,
+  ArrowLeft,
   ArrowUpRight,
   Calculator,
   Download,
@@ -542,7 +544,7 @@ export function AdminFinanzasClient({
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-700 bg-sky-100 px-2.5 py-1 rounded-full mb-2">
             <Landmark className="w-3.5 h-3.5" />
-            Ridge Dev LLC ? Florida
+            Ridge Dev LLC • Florida
           </div>
           <h1 className="text-2xl font-bold text-slate-900">
             {isEs ? 'Centro de Mando Financiero' : 'Financial Command Center'}
@@ -555,6 +557,13 @@ export function AdminFinanzasClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 transition"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            {isEs ? 'Volver al Dashboard' : 'Back to Dashboard'}
+          </Link>
           <select
             value={costCenterFilter}
             onChange={(e) => setCostCenterFilter(e.target.value as CostCenterFilter)}
