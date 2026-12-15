@@ -12,6 +12,7 @@ import {
   FileSpreadsheet,
   Landmark,
   PiggyBank,
+  Smartphone,
   Plus,
   Trash2,
   Upload,
@@ -37,6 +38,8 @@ interface LiveMetrics {
   totalContractors: number;
   verifiedContractors: number;
   activeSubscriptions: number;
+  apexBidActiveSubs?: number;
+  apexBidMrrNet?: number;
 }
 
 type CostCenterFilter = 'ALL' | '00-GENERAL-LLC' | '01-APEXBID' | '02-LEADRADAR';
@@ -614,7 +617,7 @@ export function AdminFinanzasClient({
       )}
 
       {/* Tarjetas KPI Principales */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
             <span>{isEs ? 'Ingresos Netos' : 'Net Revenue'}</span>
@@ -695,6 +698,22 @@ export function AdminFinanzasClient({
           <p className="text-[11px] text-slate-500 mt-1">
             {liveMetrics.verifiedContractors} / {liveMetrics.totalContractors}{' '}
             {isEs ? 'contratistas verificados' : 'verified contractors'}
+          </p>
+        </div>
+
+        <div className="bg-white border border-indigo-200/80 rounded-xl p-4 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-semibold text-indigo-700 uppercase">
+            <span>ApexBid Live</span>
+            <Smartphone className="w-4 h-4 text-indigo-600" />
+          </div>
+          <p className="text-2xl font-extrabold text-slate-900 mt-1">
+            {liveMetrics.apexBidActiveSubs ?? 0}{' '}
+            <span className="text-xs font-semibold text-slate-500">
+              {isEs ? 'suscripciones' : 'active subs'}
+            </span>
+          </p>
+          <p className="text-[11px] text-slate-500 mt-1">
+            MRR {isEs ? 'neto:' : 'net:'} {fmtUSD(liveMetrics.apexBidMrrNet ?? 0)}
           </p>
         </div>
       </div>

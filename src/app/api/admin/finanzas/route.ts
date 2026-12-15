@@ -56,7 +56,7 @@ export async function GET() {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
-  const [txRes, contractorsRes] = await Promise.all([
+  const [txRes, contractorsRes, apexSubsRes] = await Promise.all([
     auth.adminDb
       .from('financial_transactions')
       .select('*')
@@ -66,6 +66,9 @@ export async function GET() {
     auth.adminDb
       .from('contractor_profiles')
       .select('id, company_name, subscription_status, monthly_claim_limit, is_verified'),
+    auth.adminDb
+      .from('apexbid_subscriptions')
+      .select('id, status, price_usd'),
   ]);
 
   if (txRes.error) {
@@ -76,6 +79,14 @@ export async function GET() {
   const activeSubs = contractors.filter(
     (c) => c.subscription_status === 'active' || c.subscription_status === 'trialing'
   );
+  const apexSubs = apexSubsRes.data ?? [];
+  const activeApexSubs = apexSubs.filter(
+    (s) => s.status === 'ACTIVE' || s.status === 'IN_GRACE_PERIOD'
+  );
+  const apexMrrNet = activeApexSubs.reduce(
+    (acc, s) => acc + Number(s.price_usd || 0) * 0.85,
+    0
+  );
 
   return NextResponse.json({
     transactions: txRes.data ?? [],
@@ -83,6 +94,8 @@ export async function GET() {
       totalContractors: contractors.length,
       verifiedContractors: contractors.filter((c) => c.is_verified).length,
       activeSubscriptions: activeSubs.length,
+      apexBidActiveSubs: activeApexSubs.length,
+      apexBidMrrNet: Number(apexMrrNet.toFixed(2)),
     },
   });
 }
