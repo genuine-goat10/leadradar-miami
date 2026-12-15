@@ -94,7 +94,7 @@ const LEADS_TABLE_COPY = {
       closed_won: 'Closed won',
       closed_lost: 'Closed lost',
       archived: 'Archived',
-      rejected: 'Rechazado',
+      rejected: 'Rejected',
     },
   },
 } as const;

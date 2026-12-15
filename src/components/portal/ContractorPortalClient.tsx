@@ -77,8 +77,8 @@ const PORTAL_COPY = {
     managePlan: 'Planes y facturaci\u00f3n',
     verifiedBannerTitle: 'Empresa Verificada en LeadRadar Miami',
     verifiedBannerBody: 'Tu cuenta est\u00e1 aprobada para reclamar oportunidades el\u00e9ctricas en Miami-Dade.',
-    pendingBannerTitle: 'Cuenta en revision de verificacion',
-    pendingBannerBody: 'Nuestro equipo esta verificando tu licencia. Asegurate de tener tus datos al dia en Mi Empresa.',
+    pendingBannerTitle: 'Cuenta en revisión de verificación',
+    pendingBannerBody: 'Nuestro equipo está verificando tu licencia. Asegúrate de tener tus datos al día en Mi Empresa.',
     availableTitle: 'Oportunidades Disponibles en Miami-Dade',
     availableSubtitle:
       'Leads verificados con consentimiento. Los datos de contacto se desbloquean al reclamar el lead.',
@@ -87,24 +87,24 @@ const PORTAL_COPY = {
     onlyMyZips: 'Solo mis ZIPs',
     emptyAvailablePrefix: 'No hay leads disponibles en este momento. Publica un lead como ',
     emptyAvailableBold: 'Available',
-    emptyAvailableSuffix: ' desde el Panel Admin para verlo aqui.',
+    emptyAvailableSuffix: ' desde el Panel Admin para verlo aquí.',
     emptyFiltered: 'No hay oportunidades que coincidan con los filtros seleccionados.',
     tierPrefix: 'Nivel',
     ptsSuffix: 'pts',
     protectedContact: 'Contacto protegido',
     claimedSectionTitle: 'Mis Leads Reclamados',
     claimedSectionSubtitle: 'Contactos desbloqueados listos para cotizar.',
-    emptyClaimed: 'Aun no has reclamado ningun lead.',
+    emptyClaimed: 'Aún no has reclamado ningún lead.',
     claimedBadge: 'Reclamado',
     defaultClient: 'Cliente',
-    preferredMethod: 'Metodo preferido',
+    preferredMethod: 'Método preferido',
     clientLang: 'Idioma',
     callNow: 'Llamar ahora',
     openWhatsapp: 'Abrir WhatsApp',
     translateBtn: 'Traducir',
     translating: 'Traduciendo...',
     hideTranslation: 'Ocultar',
-    translatedBadge: 'Traduccion (ES)',
+    translatedBadge: 'Traducción (ES)',
   },
   en: {
     planLabel: 'Current plan',
@@ -496,7 +496,7 @@ export function ContractorPortalClient({
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-900">
-                        {t.tierPrefix} {lead.tier}  {lead.score} {t.ptsSuffix}
+                        {t.tierPrefix} {lead.tier} • {lead.score} {t.ptsSuffix}
                       </span>
                       <span className="text-xs uppercase font-semibold text-slate-500">
                         {lead.preferred_language}
@@ -587,7 +587,7 @@ export function ContractorPortalClient({
                       </p>
                     )}
                     <p className="text-xs text-slate-500 pt-1">
-                      {t.preferredMethod}: <strong>{methodText}</strong>  {t.clientLang}:{' '}
+                      {t.preferredMethod}: <strong>{methodText}</strong> • {t.clientLang}:{' '}
                       <strong className="uppercase">{lead.preferred_language}</strong>
                     </p>
                   </div>

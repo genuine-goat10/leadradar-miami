@@ -8,7 +8,7 @@ import { WorkProofAuditCard } from '@/components/admin/WorkProofAuditCard';
 import { ArrowLeft, Phone, Mail, MapPin, ShieldCheck, Languages, X } from 'lucide-react';
 
 function formatPhoneDisplay(raw?: string | null): string {
-  if (!raw) return ' • ';
+  if (!raw) return '—';
   const digits = raw.replace(/\D/g, '');
   if (digits.length === 10) {
     return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
@@ -288,7 +288,7 @@ export function LeadDetailView({ lead }: { lead: LeadDetailData }) {
                 <strong>{t.property}:</strong> {propertyText}
               </p>
               <p>
-                <strong>{t.source}:</strong> {lead.lead_sources?.name ?? ' • '}
+                <strong>{t.source}:</strong> {lead.lead_sources?.name ?? '—'}
               </p>
             </div>
           </div>
