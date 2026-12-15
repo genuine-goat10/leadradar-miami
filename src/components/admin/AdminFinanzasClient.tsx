@@ -538,7 +538,7 @@ export function AdminFinanzasClient({
   const apexBidSubsNeeded = Math.ceil(apexBidFixedCost / apexBidNetPerSub);
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-6 space-y-6">
       {/* Encabezado y Filtros */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
