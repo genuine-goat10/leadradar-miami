@@ -1,8 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, ShieldCheck, Zap, ArrowRight, ArrowLeft } from 'lucide-react';
+import {
+  captureCampaignAttribution,
+  trackFormSubmittedConversion,
+  type CampaignAttribution,
+} from '@/lib/tracking';
 
 type Lang = 'es' | 'en';
 
@@ -210,6 +215,11 @@ export function PublicLeadForm() {
         throw new Error(data.error || 'Error submitting request');
       }
 
+      trackFormSubmittedConversion({
+        leadId: data?.lead?.id,
+        zipCode: zipCode.trim(),
+        language: lang,
+      });
       setSubmitted(true);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unexpected error');

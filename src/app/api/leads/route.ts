@@ -28,6 +28,17 @@ const createLeadSchema = z.object({
   consent_given: z.boolean().default(false),
   consent_text_snapshot: z.string().optional(),
   source_type: z.enum(['web_form', 'manual']).default('web_form'),
+  attribution: z
+    .object({
+      utm_source: z.string().max(150).optional(),
+      utm_medium: z.string().max(150).optional(),
+      utm_campaign: z.string().max(150).optional(),
+      utm_term: z.string().max(150).optional(),
+      utm_content: z.string().max(150).optional(),
+      gclid: z.string().max(150).optional(),
+      landing_path: z.string().max(200).optional(),
+    })
+    .optional(),
 });
 
 async function getAuthenticatedPanelRole() {
@@ -259,7 +270,7 @@ export async function POST(request: NextRequest) {
     await adminDb.from('lead_activity').insert({
       lead_id: lead.id,
       action: 'created',
-      metadata: { score, tier, source_type: input.source_type },
+      metadata: { score, tier, source_type: input.source_type, attribution: input.attribution ?? null },
     });
 
     await notifyNewLeadReceived({
