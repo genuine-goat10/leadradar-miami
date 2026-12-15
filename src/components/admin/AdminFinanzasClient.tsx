@@ -44,18 +44,18 @@ const COST_CENTER_LABELS: Record<
   { es: string; en: string; badge: string }
 > = {
   '00-GENERAL-LLC': {
-    es: '00 ? Ridge Dev LLC (General)',
-    en: '00 ? Ridge Dev LLC (General)',
+    es: '00 • Ridge Dev LLC (General)',
+    en: '00 • Ridge Dev LLC (General)',
     badge: 'bg-slate-100 text-slate-800 border-slate-200',
   },
   '01-APEXBID': {
-    es: '01 ? ApexBid (App Android)',
-    en: '01 ? ApexBid (Android App)',
+    es: '01 • ApexBid (App Android)',
+    en: '01 • ApexBid (Android App)',
     badge: 'bg-indigo-100 text-indigo-800 border-indigo-200',
   },
   '02-LEADRADAR': {
-    es: '02 ? LeadRadar Miami (SaaS)',
-    en: '02 ? LeadRadar Miami (SaaS)',
+    es: '02 • LeadRadar Miami (SaaS)',
+    en: '02 • LeadRadar Miami (SaaS)',
     badge: 'bg-sky-100 text-sky-800 border-sky-200',
   },
 };
@@ -323,7 +323,7 @@ export function AdminFinanzasClient({
     if (
       !window.confirm(
         isEs
-          ? '?Eliminar este movimiento contable de forma permanente?'
+          ? '¿Eliminar este movimiento contable de forma permanente?'
           : 'Permanently delete this ledger entry?'
       )
     ) {
@@ -431,7 +431,7 @@ export function AdminFinanzasClient({
           rowMap['descripcion'] ||
           rowMap['product title'] ||
           rowMap['customer email'] ||
-          `Importaci?n ${csvPreset.toUpperCase()} #${i}`;
+          `Importación ${csvPreset.toUpperCase()} #${i}`;
 
         const ref =
           rowMap['id'] ||
@@ -456,7 +456,7 @@ export function AdminFinanzasClient({
       if (batch.length === 0) {
         throw new Error(
           isEs
-            ? 'No se detectaron filas v?lidas con fecha y monto en el CSV.'
+            ? 'No se detectaron filas válidas con fecha y monto en el CSV.'
             : 'No valid date and amount rows found in CSV.'
         );
       }
@@ -563,9 +563,9 @@ export function AdminFinanzasClient({
             <option value="ALL">
               {isEs ? 'Todos los proyectos (Ridge Dev LLC)' : 'All Projects (Ridge Dev LLC)'}
             </option>
-            <option value="00-GENERAL-LLC">00 ? General LLC</option>
-            <option value="01-APEXBID">01 ? ApexBid (Android)</option>
-            <option value="02-LEADRADAR">02 ? LeadRadar Miami</option>
+            <option value="00-GENERAL-LLC">00 • General LLC</option>
+            <option value="01-APEXBID">01 • ApexBid (Android)</option>
+            <option value="02-LEADRADAR">02 • LeadRadar Miami</option>
           </select>
 
           <select
@@ -699,7 +699,7 @@ export function AdminFinanzasClient({
                 {isEs ? 'Flujo Mensual: Ingresos Netos vs. Gastos' : 'Monthly Cash Flow: Net Income vs. Expenses'}
               </h2>
               <p className="text-xs text-slate-500">
-                {isEs ? '?ltimos 6 meses con actividad registrada' : 'Last 6 active months'}
+                {isEs ? 'Últimos 6 meses con actividad registrada' : 'Last 6 active months'}
               </p>
             </div>
             <div className="flex items-center gap-3 text-xs font-semibold">
@@ -717,7 +717,7 @@ export function AdminFinanzasClient({
           {summary.monthlySeries.length === 0 ? (
             <div className="py-12 text-center text-xs text-slate-400">
               {isEs
-                ? 'Registra tu primer movimiento o importa un CSV para visualizar la gr?fica mensual.'
+                ? 'Registra tu primer movimiento o importa un CSV para visualizar la gráfica mensual.'
                 : 'Add your first transaction or import a CSV to render the monthly chart.'}
             </div>
           ) : (
@@ -849,9 +849,9 @@ export function AdminFinanzasClient({
                 }
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
               >
-                <option value="02-LEADRADAR">02 ? LeadRadar Miami</option>
-                <option value="01-APEXBID">01 ? ApexBid (Android)</option>
-                <option value="00-GENERAL-LLC">00 ? Ridge Dev LLC (General)</option>
+                <option value="02-LEADRADAR">02 • LeadRadar Miami</option>
+                <option value="01-APEXBID">01 • ApexBid (Android)</option>
+                <option value="00-GENERAL-LLC">00 • Ridge Dev LLC (General)</option>
               </select>
             </div>
 
@@ -885,7 +885,7 @@ export function AdminFinanzasClient({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <div>
               <label className="block font-semibold text-slate-700 mb-1">
-                {isEs ? 'Categor?a' : 'Category'}
+                {isEs ? 'Categoría' : 'Category'}
               </label>
               <input
                 type="text"
@@ -899,7 +899,7 @@ export function AdminFinanzasClient({
 
             <div className="sm:col-span-2">
               <label className="block font-semibold text-slate-700 mb-1">
-                {isEs ? 'Descripci?n / Concepto' : 'Description'}
+                {isEs ? 'Descripción / Concepto' : 'Description'}
               </label>
               <input
                 type="text"
@@ -908,7 +908,7 @@ export function AdminFinanzasClient({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={
                   isEs
-                    ? 'Ej. Campa?a Google Search Ads Miami-Dade o Suscripci?n Plan Pro'
+                    ? 'Ej. Campaña Google Search Ads Miami-Dade o Suscripción Plan Pro'
                     : 'E.g. Google Search Ads Miami-Dade or Pro Plan Subscription'
                 }
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
@@ -939,7 +939,7 @@ export function AdminFinanzasClient({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="font-semibold text-slate-700">
-                  {isEs ? 'Comisi?n Pasarela ($)' : 'Processor Fee ($)'}
+                  {isEs ? 'Comisión Pasarela ($)' : 'Processor Fee ($)'}
                 </label>
                 {txType === 'income' && (
                   <label className="inline-flex items-center gap-1 text-[11px] text-sky-700 cursor-pointer">
@@ -1009,7 +1009,7 @@ export function AdminFinanzasClient({
             </h2>
             <p className="text-xs text-slate-500">
               {isEs
-                ? 'Sube extractos de Stripe, Google Play Console o banco. Los duplicados se omiten autom?ticamente.'
+                ? 'Sube extractos de Stripe, Google Play Console o banco. Los duplicados se omiten automáticamente.'
                 : 'Upload Stripe, Google Play Console, or bank CSVs. Duplicates are automatically skipped.'}
             </p>
 
@@ -1038,9 +1038,9 @@ export function AdminFinanzasClient({
                 }
                 className="rounded-lg border border-slate-300 px-2.5 py-2 text-slate-800 font-medium"
               >
-                <option value="02-LEADRADAR">02 ? LeadRadar</option>
-                <option value="01-APEXBID">01 ? ApexBid</option>
-                <option value="00-GENERAL-LLC">00 ? General LLC</option>
+                <option value="02-LEADRADAR">02 • LeadRadar</option>
+                <option value="01-APEXBID">01 • ApexBid</option>
+                <option value="00-GENERAL-LLC">00 • General LLC</option>
               </select>
             </div>
 
@@ -1139,12 +1139,12 @@ export function AdminFinanzasClient({
               <tr>
                 <th className="px-4 py-3">{isEs ? 'Fecha' : 'Date'}</th>
                 <th className="px-4 py-3">{isEs ? 'Proyecto' : 'Project'}</th>
-                <th className="px-4 py-3">{isEs ? 'Concepto / Categor?a' : 'Description / Category'}</th>
+                <th className="px-4 py-3">{isEs ? 'Concepto / Categoría' : 'Description / Category'}</th>
                 <th className="px-4 py-3">{isEs ? 'Canal' : 'Channel'}</th>
                 <th className="px-4 py-3 text-right">{isEs ? 'Bruto' : 'Gross'}</th>
-                <th className="px-4 py-3 text-right">{isEs ? 'Comisi?n' : 'Fee'}</th>
+                <th className="px-4 py-3 text-right">{isEs ? 'Comisión' : 'Fee'}</th>
                 <th className="px-4 py-3 text-right">{isEs ? 'Neto' : 'Net'}</th>
-                <th className="px-4 py-3 text-right">{isEs ? 'Acci?n' : 'Action'}</th>
+                <th className="px-4 py-3 text-right">{isEs ? 'Acción' : 'Action'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -1177,7 +1177,7 @@ export function AdminFinanzasClient({
                         <p className="font-semibold text-slate-900">{tx.description}</p>
                         <p className="text-[11px] text-slate-500">
                           {tx.category}
-                          {tx.external_ref ? ` ? Ref: ${tx.external_ref}` : ''}
+                          {tx.external_ref ? ` • Ref: ${tx.external_ref}` : ''}
                         </p>
                       </td>
                       <td className="px-4 py-3 uppercase text-[11px] font-semibold text-slate-600">
