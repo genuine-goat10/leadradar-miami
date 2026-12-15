@@ -10,6 +10,7 @@ import {
   Zap,
   Building2,
   Users,
+  Wallet,
   LogOut,
   ShieldCheck,
   ExternalLink,
@@ -23,6 +24,7 @@ const SIDEBAR_COPY = {
     leads: 'Leads Electricidad',
     contractors: 'Contratistas',
     team: 'Equipo y Roles',
+    finanzas: 'Finanzas LLC',
     portal: 'Ver Portal Contratista',
     logout: 'Cerrar sesión',
   },
@@ -32,6 +34,7 @@ const SIDEBAR_COPY = {
     leads: 'Electrical Leads',
     contractors: 'Contractors',
     team: 'Team & Roles',
+    finanzas: 'LLC Finances',
     portal: 'View Contractor Portal',
     logout: 'Sign out',
   },
@@ -55,7 +58,10 @@ export function Sidebar({
     { href: '/admin/leads', label: t.leads, icon: Zap },
     { href: '/admin/contractors', label: t.contractors, icon: Building2 },
     ...(userRole === 'admin'
-      ? [{ href: '/admin/team', label: t.team, icon: Users }]
+      ? [
+          { href: '/admin/finanzas', label: t.finanzas, icon: Wallet },
+          { href: '/admin/team', label: t.team, icon: Users },
+        ]
       : []),
     { href: '/portal', label: t.portal, icon: ExternalLink },
   ];
