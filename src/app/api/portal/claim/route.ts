@@ -14,8 +14,8 @@ export async function POST(request: NextRequest) {
   }
 
   const { leadId } = await request.json();
-  if (!leadId) {
-    return NextResponse.json({ error: 'Falta leadId' }, { status: 400 });
+  if (typeof leadId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(leadId)) {
+    return NextResponse.json({ error: 'leadId inválido' }, { status: 400 });
   }
 
   const adminDb = createAdminClient();
@@ -120,7 +120,8 @@ export async function POST(request: NextRequest) {
   const { error: updateLeadError } = await adminDb
     .from('leads')
     .update({ status: 'assigned', updated_at: new Date().toISOString() })
-    .eq('id', leadId);
+    .eq('id', leadId)
+    .eq('status', 'available');
 
   if (updateLeadError) {
     return NextResponse.json(

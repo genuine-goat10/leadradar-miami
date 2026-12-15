@@ -20,9 +20,7 @@ async function authorizePanelMember() {
     .eq('id', user.id)
     .maybeSingle();
 
-  const metaRole =
-    (user.app_metadata?.role as string | undefined) ??
-    (user.user_metadata?.role as string | undefined);
+  const metaRole = user.app_metadata?.role as string | undefined;
 
   const effectiveRole = profile?.role ?? metaRole ?? '';
 

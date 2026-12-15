@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { createClient } from '@/lib/supabase/server';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 const translateSchema = z.object({
   text: z.string().min(1).max(2000),
@@ -7,7 +9,8 @@ const translateSchema = z.object({
 });
 
 function detectSourceLang(text: string, targetLang: 'es' | 'en'): 'es' | 'en' {
-  const spanishHints = /[ • ]|\b(el|la|los|las|un|una|para|con|por|que|del|sin|luz|cable|panel|enchufe|corto|breaker|toma|corriente|casa|cuarto|cocina|no funciona|arreglar|instalar)\b/i;
+  const spanishHints =
+    /[áéíóúñ¿¡]|\b(el|la|los|las|un|una|para|con|por|que|del|sin|luz|cable|panel|enchufe|corto|breaker|toma|corriente|casa|cuarto|cocina|no funciona|arreglar|instalar)\b/i;
   if (spanishHints.test(text)) {
     return targetLang === 'es' ? 'en' : 'es';
   }
@@ -69,6 +72,23 @@ async function translateWithMyMemory(text: string, targetLang: 'es' | 'en'): Pro
 
 export async function POST(request: NextRequest) {
   try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+    }
+
+    const rl = checkRateLimit(`translate:${user.id}`, 30, 5 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Límite de traducciones alcanzado temporalmente. Intenta en unos minutos.' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+      );
+    }
+
     const body = await request.json();
     const parsed = translateSchema.safeParse(body);
 

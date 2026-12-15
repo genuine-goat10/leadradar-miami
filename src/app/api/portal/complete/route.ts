@@ -2,6 +2,37 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const ALLOWED_IMAGE_TYPES: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+};
+
+function hasValidImageSignature(buf: Buffer, ext: string): boolean {
+  if (buf.length < 12) return false;
+  if (ext === 'jpg') {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (ext === 'png') {
+    return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  }
+  if (ext === 'webp') {
+    return (
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  if (ext === 'heic' || ext === 'heif') {
+    return buf.subarray(4, 8).toString('ascii') === 'ftyp';
+  }
+  return false;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient();
@@ -18,8 +49,15 @@ export async function POST(request: NextRequest) {
     const notes = String(formData.get('notes') ?? '').trim();
     const file = formData.get('photo') as File | null;
 
-    if (!leadId) {
-      return NextResponse.json({ error: 'Falta el ID del lead.' }, { status: 400 });
+    if (!leadId || !UUID_REGEX.test(leadId)) {
+      return NextResponse.json({ error: 'ID de lead inválido.' }, { status: 400 });
+    }
+
+    if (notes.length > 2000) {
+      return NextResponse.json(
+        { error: 'La nota supera el máximo de 2000 caracteres.' },
+        { status: 400 }
+      );
     }
 
     if (!notes && (!file || file.size === 0)) {
@@ -62,16 +100,32 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const ext = (file.name.split('.').pop() || 'jpg').replace(/[^a-zA-Z0-9]/g, '');
-      const storagePath = `${leadId}/${Date.now()}-${user.id.slice(0, 8)}.${ext}`;
+      const normalizedType = (file.type || '').toLowerCase();
+      const safeExt = ALLOWED_IMAGE_TYPES[normalizedType];
+      if (!safeExt) {
+        return NextResponse.json(
+          { error: 'Formato no permitido. Sube una imagen JPG, PNG, WebP o HEIC.' },
+          { status: 400 }
+        );
+      }
+
       const arrayBuffer = await file.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
+
+      if (!hasValidImageSignature(buffer, safeExt)) {
+        return NextResponse.json(
+          { error: 'El archivo no corresponde a una imagen válida.' },
+          { status: 400 }
+        );
+      }
+
+      const storagePath = `${leadId}/${Date.now()}-${user.id.slice(0, 8)}.${safeExt}`;
 
       const { error: uploadError } = await adminDb.storage
         .from('work-proofs')
         .upload(storagePath, buffer, {
-          contentType: file.type || 'image/jpeg',
-          upsert: true,
+          contentType: normalizedType === 'image/jpg' ? 'image/jpeg' : normalizedType,
+          upsert: false,
         });
 
       if (uploadError) {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { notifyNewContractorRegistered } from '@/lib/notifications';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
 const registerSchema = z.object({
   company_name: z.string().trim().min(2).max(120),
@@ -16,6 +17,14 @@ const registerSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = getClientIp(request);
+    const rl = checkRateLimit(`contractor-register:${ip}`, 5, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Demasiados intentos de registro. Intenta nuevamente en unos minutos.' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+      );
+    }
     const body = await request.json();
     const parsed = registerSchema.safeParse(body);
 
@@ -26,8 +35,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { company_name, contact_name, license_number, phone, email, password, service_zips, terms_accepted } =
+    const { company_name, contact_name, license_number, phone, password, service_zips, terms_accepted } =
       parsed.data;
+    const email = parsed.data.email.toLowerCase();
 
     const cleanPhone = phone.replace(/\D/g, '');
     if (cleanPhone.length < 10) {

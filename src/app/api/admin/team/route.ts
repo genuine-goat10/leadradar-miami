@@ -25,11 +25,10 @@ async function verifyPrimaryAdmin() {
     .eq('id', user.id)
     .maybeSingle();
 
-  const metaRole =
-    (user.app_metadata?.role as string | undefined) ??
-    (user.user_metadata?.role as string | undefined);
+  const appRole = user.app_metadata?.role as string | undefined;
+  const effectiveRole = profile?.role ?? appRole ?? '';
 
-  if (profile?.role !== 'admin' && metaRole !== 'admin') {
+  if (effectiveRole !== 'admin') {
     return {
       ok: false as const,
       status: 403,
@@ -104,7 +103,7 @@ export async function POST(request: NextRequest) {
   }
 
   await auth.adminDb.auth.admin.updateUserById(targetUserId, {
-    user_metadata: { role: newRole },
+    app_metadata: { role: newRole },
   });
 
   return NextResponse.json({

@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { calculateLeadScore, isMiamiDadeZip } from '@/lib/scoring';
 import { notifyNewLeadReceived } from '@/lib/notifications';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
 const createLeadSchema = z.object({
   city: z.string().min(2),
@@ -44,9 +45,7 @@ async function getAuthenticatedPanelRole() {
     .eq('id', user.id)
     .maybeSingle();
 
-  const metaRole =
-    (user.app_metadata?.role as string | undefined) ??
-    (user.user_metadata?.role as string | undefined);
+  const metaRole = user.app_metadata?.role as string | undefined;
 
   return { user, role: profile?.role ?? metaRole ?? '' };
 }
@@ -111,12 +110,23 @@ export async function POST(request: NextRequest) {
           { status: 403 }
         );
       }
-    } else if (!input.consent_given) {
-      return NextResponse.json(
-        { error: 'Debes aceptar la autorización de contacto para enviar tu solicitud.' },
-        { status: 400 }
-      );
+    } else {
+      const ip = getClientIp(request);
+      const rl = checkRateLimit(`public-lead:${ip}`, 6, 10 * 60 * 1000);
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: 'Demasiadas solicitudes en pocos minutos. Intenta nuevamente más tarde.' },
+          { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+        );
+      }
+      if (!input.consent_given) {
+        return NextResponse.json(
+          { error: 'Debes aceptar la autorización de contacto para enviar tu solicitud.' },
+          { status: 400 }
+        );
+      }
     }
+
 
     const normalizedPropertyType =
       input.property_type === 'residential' ? 'single_family' : input.property_type;
