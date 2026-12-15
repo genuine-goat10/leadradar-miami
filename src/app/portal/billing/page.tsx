@@ -1,33 +1,43 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/components/LanguageProvider';
 import { BrandLogo } from '@/components/BrandLogo';
 import { SUBSCRIPTION_PLANS, PlanTier } from '@/lib/stripe';
-import { Check, ArrowLeft, CreditCard, ShieldCheck } from 'lucide-react';
+import { Check, CheckCircle2, AlertCircle, ArrowLeft, CreditCard, ShieldCheck } from 'lucide-react';
 
 const COPY = {
   es: {
     back: 'Volver al Portal de Leads',
-    title: 'Suscripción Mensual  •  Acceso a Leads',
+    title: 'Suscripción Mensual • Acceso a Leads',
     subtitle: 'Elige el plan mensual para tu compañía eléctrica en Miami-Dade. Todos los planes incluyen 14 días de prueba gratuita y cancelación en cualquier momento.',
     perMonth: '/ mes',
-    trialNote: '14 días gratis  •  Cancela cuando quieras',
+    trialNote: '14 días gratis • Cancela cuando quieras',
     selectPlan: 'Activar este plan',
     redirecting: 'Conectando con Stripe...',
     manageBilling: 'Administrar tarjeta o cancelar suscripción',
+    checkoutSuccessTitle: '¡Suscripción activada con éxito!',
+    checkoutSuccessBody: 'Tu prueba gratuita de 14 días y tu plan mensual ya están sincronizándose con tu cuenta. Puedes volver al portal para reclamar leads.',
+    checkoutCanceledTitle: 'Proceso de pago cancelado',
+    checkoutCanceledBody: 'No se realizó ningún cargo. Puedes elegir un plan cuando estés listo.',
+    goToPortal: 'Ir al Portal de Leads',
     legalNote: 'Operado por Ridge Dev LLC. La suscripción otorga acceso a la plataforma tecnológica y directorio de solicitudes; no constituye comisión ni garantía de adjudicación de obra.',
   },
   en: {
     back: 'Back to Lead Portal',
-    title: 'Monthly Subscription  •  Lead Access',
+    title: 'Monthly Subscription • Lead Access',
     subtitle: 'Choose the monthly plan for your electrical company in Miami-Dade. All plans include a 14-day free trial and anytime cancellation.',
     perMonth: '/ mo',
-    trialNote: '14-day free trial  •  Cancel anytime',
+    trialNote: '14-day free trial • Cancel anytime',
     selectPlan: 'Select this plan',
     redirecting: 'Connecting to Stripe...',
     manageBilling: 'Manage payment method or cancel subscription',
+    checkoutSuccessTitle: 'Subscription activated!',
+    checkoutSuccessBody: 'Your 14-day free trial and monthly plan are syncing with your account. You can head back to the portal to claim leads.',
+    checkoutCanceledTitle: 'Checkout canceled',
+    checkoutCanceledBody: 'No charge was made. You can select a plan whenever you are ready.',
+    goToPortal: 'Go to Lead Portal',
     legalNote: 'Operated by Ridge Dev LLC. Subscription grants software platform and lead directory access; it does not constitute a brokerage fee or job award guarantee.',
   },
 } as const;
@@ -37,6 +47,15 @@ export default function PortalBillingPage() {
   const t = COPY[lang];
   const [loadingTier, setLoadingTier] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [checkoutStatus, setCheckoutStatus] = useState<'success' | 'canceled' | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get('checkout');
+    if (status === 'success' || status === 'canceled') {
+      setCheckoutStatus(status);
+    }
+  }, []);
 
   async function startCheckout(planTier: PlanTier) {
     setLoadingTier(planTier);
@@ -110,6 +129,34 @@ export default function PortalBillingPage() {
           <h1 className="text-3xl font-extrabold tracking-tight pt-2">{t.title}</h1>
           <p className="text-sm text-slate-400 max-w-2xl">{t.subtitle}</p>
         </div>
+
+        {checkoutStatus === 'success' && (
+          <div className="p-4 rounded-xl bg-emerald-950/60 border border-emerald-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="text-sm font-bold text-emerald-200">{t.checkoutSuccessTitle}</p>
+                <p className="text-xs text-emerald-300/90">{t.checkoutSuccessBody}</p>
+              </div>
+            </div>
+            <Link
+              href="/portal"
+              className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition shrink-0"
+            >
+              {t.goToPortal}
+            </Link>
+          </div>
+        )}
+
+        {checkoutStatus === 'canceled' && (
+          <div className="p-4 rounded-xl bg-amber-950/50 border border-amber-700/70 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="text-sm font-bold text-amber-200">{t.checkoutCanceledTitle}</p>
+              <p className="text-xs text-amber-300/90">{t.checkoutCanceledBody}</p>
+            </div>
+          </div>
+        )}
 
         {error && (
           <div className="p-4 rounded-xl bg-red-950/60 border border-red-800 text-sm text-red-200">

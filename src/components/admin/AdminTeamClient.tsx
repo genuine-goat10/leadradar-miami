@@ -30,7 +30,7 @@ const TEAM_COPY = {
     colEmail: 'Correo',
     colRole: 'Rol',
     colPermissions: 'Permisos',
-    colAction: 'AcCIÓN',
+    colAction: 'Acción',
     badgeAdmin: 'Admin Principal',
     badgeStaff: 'Operador (Staff)',
     permAdmin: 'Control total, equipo, cortesías y eliminación',

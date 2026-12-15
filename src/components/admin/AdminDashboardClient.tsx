@@ -71,7 +71,7 @@ const DASHBOARD_COPY = {
     statAvailable: 'DISPONIBILIDAD DE TRABAJOS',
     statPendingContractors: 'Contratistas por aprobar',
     recentTitle: ' • ltimos leads registrados',
-    emptyPrefix: 'A • n no hay leads registrados. Ve a ',
+    emptyPrefix: 'Aún no hay leads registrados. Ve a ',
     emptyLink: 'Leads Electricidad',
     emptySuffix: ' para crear tu primer lead de prueba.',
     tierLabel: 'Nivel',

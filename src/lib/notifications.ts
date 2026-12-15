@@ -75,7 +75,7 @@ export async function notifyNewLeadReceived(payload: {
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
       <div style="background: #020617; color: #f8fafc; padding: 18px 22px; border-radius: 12px 12px 0 0;">
         <strong style="font-size: 16px;">Lead<span style="color: #38bdf8;">Radar</span> Miami</strong>
-        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">Nueva solicitud el • ctrica recibida</p>
+        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">Nueva solicitud eléctrica recibida</p>
       </div>
       <div style="border: 1px solid #e2e8f0; border-top: none; padding: 22px; border-radius: 0 0 12px 12px;">
         <p style="margin: 0 0 12px;">
@@ -124,7 +124,7 @@ export async function notifyLeadClaimed(payload: {
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
       <div style="background: #020617; color: #f8fafc; padding: 18px 22px; border-radius: 12px 12px 0 0;">
         <strong style="font-size: 16px;">Lead<span style="color: #38bdf8;">Radar</span> Miami</strong>
-        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">AsignaCIÓN de oportunidad confirmada</p>
+        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">Asignación de oportunidad confirmada</p>
       </div>
       <div style="border: 1px solid #e2e8f0; border-top: none; padding: 22px; border-radius: 0 0 12px 12px;">
         <h2 style="margin: 0 0 10px; font-size: 18px;">Lead en ${payload.city}, FL ${payload.zipCode}</h2>
@@ -200,12 +200,12 @@ export async function notifyContractorApproved(payload: {
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
       <div style="background: #020617; color: #f8fafc; padding: 18px 22px; border-radius: 12px 12px 0 0;">
         <strong style="font-size: 16px;">Lead<span style="color: #38bdf8;">Radar</span> Miami</strong>
-        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">VerificaCIÓN de contratista completada</p>
+        <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">Verificación de contratista completada</p>
       </div>
       <div style="border: 1px solid #e2e8f0; border-top: none; padding: 22px; border-radius: 0 0 12px 12px;">
         <h2 style="margin: 0 0 10px; font-size: 18px;">Bienvenido, ${payload.companyName}!</h2>
         <p style="font-size: 14px; line-height: 1.6; margin: 0 0 16px;">
-          Hola ${payload.contactName}, hemos verificado el perfil de tu empresa. Ya puedes ingresar a tu portal para revisar solicitudes el • ctricas disponibles en Miami-Dade County.
+          Hola ${payload.contactName}, hemos verificado el perfil de tu empresa. Ya puedes ingresar a tu portal para revisar solicitudes eléctricas disponibles en Miami-Dade County.
         </p>
         <a href="${appUrl}/login" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 13px;">
           Entrar al Portal de Contratistas
