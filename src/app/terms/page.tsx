@@ -5,7 +5,7 @@ import { ArrowLeft, ShieldCheck, Scale } from 'lucide-react';
 import { useLanguage } from '@/components/LanguageProvider';
 
 export default function TermsOfServicePage() {
-  const { lang } = useLanguage();
+  const { lang, setLang } = useLanguage();
   const isEs = lang === 'es';
 
   return (
@@ -20,9 +20,32 @@ export default function TermsOfServicePage() {
             {isEs ? 'Volver al inicio' : 'Back to Home'}
           </Link>
 
-          <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 border border-sky-200 px-3.5 py-1 text-xs font-semibold text-sky-800">
-            <Scale className="w-3.5 h-3.5 text-sky-600" />
-            <span>Ridge Dev LLC d/b/a LeadRadar Miami • Florida</span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex rounded-xl border border-slate-300 bg-white p-0.5 text-xs font-bold shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                className={`px-2.5 py-1 rounded-lg transition ${
+                  !isEs ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('es')}
+                className={`px-2.5 py-1 rounded-lg transition ${
+                  isEs ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                ES
+              </button>
+            </div>
+
+            <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 border border-sky-200 px-3.5 py-1 text-xs font-semibold text-sky-800">
+              <Scale className="w-3.5 h-3.5 text-sky-600" />
+              <span>Ridge Dev LLC d/b/a LeadRadar Miami • Florida</span>
+            </div>
           </div>
         </div>
 
