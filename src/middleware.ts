@@ -1,4 +1,4 @@
-﻿import { createServerClient } from '@supabase/ssr';
+import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export async function middleware(request: NextRequest) {
@@ -38,9 +38,21 @@ export async function middleware(request: NextRequest) {
   }
 
   if (pathname === '/login' && user) {
-    const adminUrl = request.nextUrl.clone();
-    adminUrl.pathname = '/admin';
-    return NextResponse.redirect(adminUrl);
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    const metaRole =
+      (user.app_metadata?.role as string | undefined) ??
+      (user.user_metadata?.role as string | undefined);
+    const effectiveRole = profile?.role ?? metaRole ?? '';
+
+    const destUrl = request.nextUrl.clone();
+    destUrl.pathname = ['admin', 'staff'].includes(effectiveRole) ? '/admin' : '/portal';
+    destUrl.search = '';
+    return NextResponse.redirect(destUrl);
   }
 
   return supabaseResponse;

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -20,12 +21,26 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!profile || !['admin', 'staff'].includes(profile.role)) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="max-w-md bg-white border border-slate-200 rounded-xl p-6 text-center shadow-sm">
-          <h1 className="text-lg font-bold text-slate-900 mb-2">Acceso restringido</h1>
-          <p className="text-sm text-slate-600 mb-4">
+        <div className="max-w-md bg-white border border-slate-200 rounded-xl p-6 text-center shadow-sm space-y-4">
+          <h1 className="text-lg font-bold text-slate-900">Acceso restringido</h1>
+          <p className="text-sm text-slate-600">
             Tu cuenta ({user.email}) tiene rol <strong>{profile?.role ?? 'desconocido'}</strong>.
             {error && <span className="block mt-2 text-xs text-red-600">{error.message}</span>}
           </p>
+          <div className="flex items-center justify-center gap-3 pt-1">
+            <Link
+              href="/portal"
+              className="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition"
+            >
+              Ir al Portal de Contratistas
+            </Link>
+            <Link
+              href="/"
+              className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition"
+            >
+              Inicio
+            </Link>
+          </div>
         </div>
       </div>
     );

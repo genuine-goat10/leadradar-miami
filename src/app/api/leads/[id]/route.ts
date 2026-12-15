@@ -20,10 +20,29 @@ export async function PATCH(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
 
+  const adminDb = createAdminClient();
+  const { data: profile } = await adminDb
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  const metaRole =
+    (user.app_metadata?.role as string | undefined) ??
+    (user.user_metadata?.role as string | undefined);
+  const effectiveRole = profile?.role ?? metaRole ?? '';
+
+  if (!['admin', 'staff'].includes(effectiveRole)) {
+    return NextResponse.json(
+      { error: 'Acceso restringido al equipo administrativo' },
+      { status: 403 }
+    );
+  }
+
   const body = await request.json();
   const parsed = updateLeadSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Datos inv\u00e1lidos' }, { status: 400 });
+    return NextResponse.json({ error: 'Datos inválidos' }, { status: 400 });
   }
 
   const { forceReopen, ...leadUpdates } = parsed.data;
@@ -39,7 +58,6 @@ export async function PATCH(
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   if (forceReopen) {
-    const adminDb = createAdminClient();
     const { error: unlockError } = await adminDb
       .from('lead_assignments')
       .update({ completed_at: null, updated_at: nowIso })

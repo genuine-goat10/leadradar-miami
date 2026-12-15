@@ -29,11 +29,36 @@ const createLeadSchema = z.object({
   source_type: z.enum(['web_form', 'manual']).default('web_form'),
 });
 
-export async function GET(request: NextRequest) {
+async function getAuthenticatedPanelRole() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
+  if (!user) return { user: null, role: '' };
+
+  const adminDb = createAdminClient();
+  const { data: profile } = await adminDb
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  const metaRole =
+    (user.app_metadata?.role as string | undefined) ??
+    (user.user_metadata?.role as string | undefined);
+
+  return { user, role: profile?.role ?? metaRole ?? '' };
+}
+
+export async function GET(request: NextRequest) {
+  const { user, role } = await getAuthenticatedPanelRole();
+  if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+  if (!['admin', 'staff'].includes(role)) {
+    return NextResponse.json({ error: 'Acceso restringido al equipo administrativo' }, { status: 403 });
+  }
+
+  const supabase = await createClient();
   const { searchParams } = new URL(request.url);
   const status = searchParams.get('status');
   const tier = searchParams.get('tier');
@@ -77,19 +102,46 @@ export async function POST(request: NextRequest) {
     }
 
     const input = parsed.data;
+
+    if (input.source_type === 'manual') {
+      const { user, role } = await getAuthenticatedPanelRole();
+      if (!user || !['admin', 'staff'].includes(role)) {
+        return NextResponse.json(
+          { error: 'Solo el equipo administrativo puede crear leads manuales.' },
+          { status: 403 }
+        );
+      }
+    } else if (!input.consent_given) {
+      return NextResponse.json(
+        { error: 'Debes aceptar la autorización de contacto para enviar tu solicitud.' },
+        { status: 400 }
+      );
+    }
+
     const normalizedPropertyType =
       input.property_type === 'residential' ? 'single_family' : input.property_type;
     const normalizedUrgency = input.urgency === 'exploring' ? 'flexible' : input.urgency;
     const cleanPhone = input.phone.replace(/\D/g, '');
+    const normalizedEmail = input.email ? input.email.trim().toLowerCase() : null;
     const adminDb = createAdminClient();
 
-    const { data: suppressed } = await adminDb
+    const { data: phoneSuppressed } = await adminDb
       .from('suppression_list')
       .select('id')
-      .or(`phone.eq.${cleanPhone}${input.email ? `,email.eq.${input.email}` : ''}`)
+      .eq('phone', cleanPhone)
       .limit(1);
 
-    if (suppressed && suppressed.length > 0) {
+    let isSuppressed = Boolean(phoneSuppressed && phoneSuppressed.length > 0);
+    if (!isSuppressed && normalizedEmail) {
+      const { data: emailSuppressed } = await adminDb
+        .from('suppression_list')
+        .select('id')
+        .eq('email', normalizedEmail)
+        .limit(1);
+      isSuppressed = Boolean(emailSuppressed && emailSuppressed.length > 0);
+    }
+
+    if (isSuppressed) {
       return NextResponse.json(
         { error: 'Este contacto se encuentra en la lista de exclusión (Do Not Contact).' },
         { status: 403 }
@@ -118,7 +170,7 @@ export async function POST(request: NextRequest) {
       isWithinMiamiDade: isMiamiDadeZip(input.zip_code),
       hasDefinedDate: Boolean(input.target_project_date),
       descriptionLength: input.project_description.length,
-      hasValidatedContact: Boolean(cleanPhone || input.email),
+      hasValidatedContact: Boolean(cleanPhone || normalizedEmail),
       isRecent: true,
       hasDocumentedConsent: input.consent_given,
       urgency: normalizedUrgency,
@@ -160,14 +212,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: leadError.message }, { status: 500 });
     }
 
-    await adminDb.from('lead_contacts').insert({
+    const { error: contactError } = await adminDb.from('lead_contacts').insert({
       lead_id: lead.id,
       full_name: input.full_name,
       phone: cleanPhone,
-      email: input.email || null,
+      email: normalizedEmail,
       street_address: input.street_address || null,
       authorized_contact_method: input.authorized_contact_method,
     });
+    if (contactError) {
+      console.error('[LeadRadar] Error guardando lead_contacts:', contactError.message);
+    }
 
     if (input.consent_given) {
       const forwardedFor = request.headers.get('x-forwarded-for');
@@ -175,7 +230,7 @@ export async function POST(request: NextRequest) {
         (forwardedFor ? forwardedFor.split(',')[0].trim() : request.headers.get('x-real-ip')) ||
         'local';
 
-      await adminDb.from('consents').insert({
+      const { error: consentError } = await adminDb.from('consents').insert({
         lead_id: lead.id,
         consent_given: true,
         disclosure_version: 'v1.1-ridgedev',
@@ -186,6 +241,9 @@ export async function POST(request: NextRequest) {
         ip_address: clientIp,
         user_agent: request.headers.get('user-agent') || 'unknown',
       });
+      if (consentError) {
+        console.error('[LeadRadar] Error guardando consentimiento TCPA:', consentError.message);
+      }
     }
 
     await adminDb.from('lead_activity').insert({
