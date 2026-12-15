@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { getBrandIconCrop } from '@/lib/brand-icon-asset';
 
 export const alt = 'LeadRadar Miami — Electricistas Verificados en Miami-Dade';
 export const size = {
@@ -8,6 +9,8 @@ export const size = {
 export const contentType = 'image/png';
 
 export default function OpenGraphImage() {
+  const { dataUri, renderedWidth, renderedHeight } = getBrandIconCrop(96, 72);
+
   return new ImageResponse(
     (
       <div
@@ -18,7 +21,7 @@ export default function OpenGraphImage() {
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '56px 64px',
-          background: 'linear-gradient(135deg, #020617 0%, #0f172a 65%, #082f49 100%)',
+          background: 'linear-gradient(135deg, #050B18 0%, #0b162c 62%, #082f49 100%)',
           color: '#f8fafc',
           fontFamily: 'sans-serif',
         }}
@@ -32,34 +35,44 @@ export default function OpenGraphImage() {
             width: '100%',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
             <div
               style={{
-                width: 56,
-                height: 56,
+                width: 96,
+                height: 72,
                 display: 'flex',
-                alignItems: 'center',
+                alignItems: 'flex-start',
                 justifyContent: 'center',
-                borderRadius: 14,
-                background: '#0f172a',
-                border: '1.5px solid #38bdf8',
+                borderRadius: 12,
+                overflow: 'hidden',
+                background: '#050B18',
+                border: '1px solid rgba(56, 189, 248, 0.25)',
               }}
             >
-              <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="9.5" stroke="#38bdf8" strokeWidth="1.4" strokeOpacity="0.45" />
-                <path
-                  d="M13.2 4.5L7.5 13h4.3l-1 6.5L16.5 11h-4.3l1-6.5z"
-                  fill="#38bdf8"
-                />
-              </svg>
+              <img
+                src={dataUri}
+                width={renderedWidth}
+                height={renderedHeight}
+                style={{ flexShrink: 0 }}
+              />
             </div>
+
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ display: 'flex', fontSize: 30, fontWeight: 800, letterSpacing: '-0.02em' }}>
+              <div style={{ display: 'flex', fontSize: 34, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.05 }}>
                 <span style={{ color: '#ffffff' }}>Lead</span>
                 <span style={{ color: '#38bdf8' }}>Radar</span>
-                <span style={{ color: '#cbd5e1', marginLeft: 8 }}>Miami</span>
               </div>
-              <div style={{ display: 'flex', fontSize: 16, color: '#94a3b8' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  fontSize: 17,
+                  fontStyle: 'italic',
+                  fontWeight: 600,
+                  letterSpacing: '0.08em',
+                  color: '#7dd3fc',
+                  marginTop: 4,
+                }}
+              >
                 Electricidad • Miami-Dade County
               </div>
             </div>

@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { getBrandIconCrop } from '@/lib/brand-icon-asset';
 
 export const size = {
   width: 32,
@@ -7,6 +8,8 @@ export const size = {
 export const contentType = 'image/png';
 
 export default function Icon() {
+  const { dataUri, renderedWidth, renderedHeight } = getBrandIconCrop(32, 24);
+
   return new ImageResponse(
     (
       <div
@@ -16,18 +19,29 @@ export default function Icon() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#020617',
-          borderRadius: 7,
-          border: '1px solid #1e293b',
+          background: '#050B18',
+          borderRadius: 6,
+          overflow: 'hidden',
         }}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="9.5" stroke="#38bdf8" strokeWidth="1.8" strokeOpacity="0.45" />
-          <path
-            d="M13.2 4.5L7.5 13h4.3l-1 6.5L16.5 11h-4.3l1-6.5z"
-            fill="#38bdf8"
+        <div
+          style={{
+            width: 32,
+            height: 24,
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'center',
+            overflow: 'hidden',
+            background: '#050B18',
+          }}
+        >
+          <img
+            src={dataUri}
+            width={renderedWidth}
+            height={renderedHeight}
+            style={{ flexShrink: 0 }}
           />
-        </svg>
+        </div>
       </div>
     ),
     { ...size }
