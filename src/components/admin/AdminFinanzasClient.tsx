@@ -622,7 +622,7 @@ export function AdminFinanzasClient({
           </div>
           <p className="text-2xl font-extrabold text-slate-900 mt-1">{fmtUSD(summary.netIncome)}</p>
           <p className="text-[11px] text-slate-500 mt-1">
-            {isEs ? 'Bruto:' : 'Gross:'} {fmtUSD(summary.grossIncome)} ?{' '}
+            {isEs ? 'Bruto:' : 'Gross:'} {fmtUSD(summary.grossIncome)} •{' '}
             {isEs ? 'Fees:' : 'Fees:'} -{fmtUSD(summary.totalFees)}
           </p>
         </div>
