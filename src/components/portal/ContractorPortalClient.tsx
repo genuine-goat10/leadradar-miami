@@ -32,6 +32,14 @@ function formatPhoneDisplay(raw?: string | null): string {
   return raw;
 }
 
+function toWhatsAppDigits(raw?: string | null): string {
+  if (!raw) return '';
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 10) return `1${digits}`;
+  if (digits.length === 11 && digits.startsWith('1')) return digits;
+  return digits;
+}
+
 const URGENCY_LABELS = {
   es: {
     emergency: 'Emergencia hoy',
@@ -70,24 +78,24 @@ const PORTAL_COPY = {
   es: {
     planLabel: 'Plan actual',
     statusActive: 'Activa',
-    statusTrialing: 'Prueba / Cortes\u00eda',
-    statusInactive: 'Sin suscripci\u00f3n activa',
-    monthlyUsage: 'Consumo mensual de leads',
-    unlimited: 'Ilimitado',
-    managePlan: 'Planes y facturaci\u00f3n',
-    verifiedBannerTitle: 'Empresa Verificada en LeadRadar Miami',
-    verifiedBannerBody: 'Tu cuenta est\u00e1 aprobada para reclamar oportunidades el\u00e9ctricas en Miami-Dade.',
+    statusTrialing: 'Prueba / Cortesía',
+    statusInactive: 'Sin suscripción activa',
+    verifiedBadge: 'Empresa verificada',
+    unlimitedLeads: 'Reclamos ilimitados',
+    managePlan: 'Planes y facturación',
     pendingBannerTitle: 'Cuenta en revisión de verificación',
-    pendingBannerBody: 'Nuestro equipo está verificando tu licencia. Asegúrate de tener tus datos al día en Mi Empresa.',
+    pendingBannerBody:
+      'Nuestro equipo está verificando tu licencia. Asegúrate de tener tus datos al día en Mi Empresa.',
     availableTitle: 'Oportunidades Disponibles en Miami-Dade',
     availableSubtitle:
       'Leads verificados con consentimiento. Los datos de contacto se desbloquean al reclamar el lead.',
     searchPlaceholder: 'Buscar por ciudad, ZIP o trabajo...',
     urgencyAll: 'Todas las urgencias',
     onlyMyZips: 'Solo mis ZIPs',
-    emptyAvailablePrefix: 'No hay leads disponibles en este momento. Publica un lead como ',
-    emptyAvailableBold: 'Available',
-    emptyAvailableSuffix: ' desde el Panel Admin para verlo aquí.',
+    emptyAvailablePending:
+      'Tu cuenta está en revisión. En cuanto aprobemos tu licencia, verás aquí las solicitudes disponibles en tu zona.',
+    emptyAvailableVerified:
+      'No hay solicitudes disponibles en tu zona en este momento. Vuelve a revisar pronto.',
     emptyFiltered: 'No hay oportunidades que coincidan con los filtros seleccionados.',
     tierPrefix: 'Nivel',
     ptsSuffix: 'pts',
@@ -105,28 +113,29 @@ const PORTAL_COPY = {
     translating: 'Traduciendo...',
     hideTranslation: 'Ocultar',
     translatedBadge: 'Traducción (ES)',
+    translateError: 'No se pudo traducir en este momento.',
   },
   en: {
     planLabel: 'Current plan',
     statusActive: 'Active',
     statusTrialing: 'Trial / Comp',
-    statusInactive: 'Inactive',
-    monthlyUsage: 'Monthly lead usage',
-    unlimited: 'Unlimited',
+    statusInactive: 'No active subscription',
+    verifiedBadge: 'Verified company',
+    unlimitedLeads: 'Unlimited claims',
     managePlan: 'Plans & billing',
-    verifiedBannerTitle: 'Verified Company on LeadRadar Miami',
-    verifiedBannerBody: 'Your account is approved to claim electrical opportunities across Miami-Dade.',
     pendingBannerTitle: 'Account pending verification',
-    pendingBannerBody: 'Our team is reviewing your license. Make sure your details are complete under My Company.',
+    pendingBannerBody:
+      'Our team is reviewing your license. Make sure your details are up to date under My Company.',
     availableTitle: 'Available Opportunities in Miami-Dade',
     availableSubtitle:
       'Verified leads with documented consent. Contact details unlock once you claim a lead.',
     searchPlaceholder: 'Search by city, ZIP, or job...',
     urgencyAll: 'All urgencies',
     onlyMyZips: 'Only my ZIPs',
-    emptyAvailablePrefix: 'No available leads right now. Publish a lead as ',
-    emptyAvailableBold: 'Available',
-    emptyAvailableSuffix: ' from the Admin Panel to see it here.',
+    emptyAvailablePending:
+      'Your account is under review. Once we approve your license, available requests in your area will appear here.',
+    emptyAvailableVerified:
+      'No requests are available in your area right now. Check back soon.',
     emptyFiltered: 'No opportunities match the selected filters.',
     tierPrefix: 'Tier',
     ptsSuffix: 'pts',
@@ -144,6 +153,7 @@ const PORTAL_COPY = {
     translating: 'Translating...',
     hideTranslation: 'Hide',
     translatedBadge: 'Translation (EN)',
+    translateError: 'Translation is unavailable right now.',
   },
 } as const;
 
@@ -209,6 +219,7 @@ function TranslatableDescription({
   const [translated, setTranslated] = useState<string | null>(null);
   const [translatedLang, setTranslatedLang] = useState<'es' | 'en' | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const isVisible = Boolean(translated && translatedLang === lang);
 
@@ -216,9 +227,11 @@ function TranslatableDescription({
     if (isVisible) {
       setTranslated(null);
       setTranslatedLang(null);
+      setError(null);
       return;
     }
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch('/api/translate', {
         method: 'POST',
@@ -226,10 +239,14 @@ function TranslatableDescription({
         body: JSON.stringify({ text, targetLang: lang }),
       });
       const data = await res.json();
-      if (res.ok && data.translatedText) {
+      if (res.ok && data?.translatedText) {
         setTranslated(data.translatedText);
         setTranslatedLang(lang);
+      } else {
+        setError(t.translateError);
       }
+    } catch {
+      setError(t.translateError);
     } finally {
       setLoading(false);
     }
@@ -239,12 +256,13 @@ function TranslatableDescription({
     <div className="space-y-2" data-lead-id={leadId}>
       <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 space-y-2">
         <p className="text-sm text-slate-700">{text}</p>
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] text-amber-700">{error ?? ''}</span>
           <button
             type="button"
             onClick={toggleTranslate}
             disabled={loading}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 hover:text-sky-800 disabled:opacity-50"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 hover:text-sky-800 disabled:opacity-50 shrink-0"
           >
             {isVisible ? (
               <>
@@ -306,14 +324,14 @@ export function ContractorPortalClient({
     });
   }, [availableLeads, searchQuery, urgencyFilter, onlyMyZips, zipSet]);
 
+  const isVerified = Boolean(billingSummary?.isVerified);
   const subStatus = billingSummary?.subscriptionStatus ?? 'inactive';
   const planName = (billingSummary?.planTier ?? 'starter').toUpperCase();
   const usedClaims = billingSummary?.claimsThisMonth ?? 0;
   const claimLimit = billingSummary?.monthlyClaimLimit ?? 8;
   const isUnlimited = claimLimit >= 9999;
-  const usagePercent = isUnlimited ? 15 : Math.min(100, Math.round((usedClaims / Math.max(claimLimit, 1)) * 100));
 
-    const completedCount = myAssignments.filter((item) => Boolean(item.completed_at)).length;
+  const completedCount = myAssignments.filter((item) => Boolean(item.completed_at)).length;
   const urgencyBreakdown = useMemo(() => {
     const counts = { emergency: 0, this_week: 0, this_month: 0, flexible: 0 };
     const allItems = [
@@ -332,7 +350,20 @@ export function ContractorPortalClient({
   }, [availableLeads, myAssignments]);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
+      {billingSummary && !isVerified && (
+        <div className="rounded-xl p-4 border bg-amber-50/90 border-amber-200 text-amber-950 flex items-start gap-3">
+          <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
+          <div className="text-xs space-y-0.5">
+            <p className="font-bold">
+              {billingSummary.companyName ? `${billingSummary.companyName} — ` : ''}
+              {t.pendingBannerTitle}
+            </p>
+            <p className="text-slate-700">{t.pendingBannerBody}</p>
+          </div>
+        </div>
+      )}
+
       <ContractorAnalyticsCharts
         availableCount={availableLeads.length}
         claimedCount={myAssignments.length}
@@ -341,77 +372,47 @@ export function ContractorPortalClient({
         monthlyLimit={claimLimit}
         urgencyBreakdown={urgencyBreakdown}
       />
-            {billingSummary && (
-        <div
-          className={`rounded-xl p-4 border flex items-start gap-3 ${
-            billingSummary.isVerified
-              ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
-              : 'bg-amber-50/80 border-amber-200 text-amber-950'
-          }`}
-        >
-          <CheckCircle2
-            className={`w-5 h-5 shrink-0 mt-0.5 ${
-              billingSummary.isVerified ? 'text-emerald-600' : 'text-amber-600'
-            }`}
-          />
-          <div className="text-xs space-y-0.5">
-            <p className="font-bold">
-              {billingSummary.companyName ? `${billingSummary.companyName} - ` : ''}
-              {billingSummary.isVerified ? t.verifiedBannerTitle : t.pendingBannerTitle}
-            </p>
-            <p className="text-slate-700">
-              {billingSummary.isVerified ? t.verifiedBannerBody : t.pendingBannerBody}
-            </p>
-          </div>
-        </div>
-      )}
 
       {billingSummary && (
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                {t.planLabel}:
-              </span>
-              <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-slate-900 text-white">
-                {planName}
-              </span>
-              <span
-                className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
-                  subStatus === 'active'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : subStatus === 'trialing'
-                    ? 'bg-sky-100 text-sky-800'
-                    : 'bg-amber-100 text-amber-800'
-                }`}
-              >
-                {subStatus === 'active'
-                  ? t.statusActive
+        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 sm:px-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {t.planLabel}:
+            </span>
+            <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-slate-900 text-white whitespace-nowrap">
+              {planName}
+            </span>
+            <span
+              className={`text-xs font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap ${
+                subStatus === 'active'
+                  ? 'bg-emerald-100 text-emerald-800'
                   : subStatus === 'trialing'
-                  ? t.statusTrialing
-                  : t.statusInactive}
+                  ? 'bg-sky-100 text-sky-800'
+                  : 'bg-amber-100 text-amber-800'
+              }`}
+            >
+              {subStatus === 'active'
+                ? t.statusActive
+                : subStatus === 'trialing'
+                ? t.statusTrialing
+                : t.statusInactive}
+            </span>
+            {isVerified && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                {t.verifiedBadge}
               </span>
-            </div>
-
-            <div className="space-y-1 max-w-sm">
-              <div className="flex items-center justify-between text-xs text-slate-600">
-                <span>{t.monthlyUsage}</span>
-                <span className="font-semibold text-slate-800">
-                  {usedClaims} / {isUnlimited ? t.unlimited : claimLimit}
-                </span>
-              </div>
-              <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-sky-600 rounded-full transition-all"
-                  style={{ width: `${usagePercent}%` }}
-                />
-              </div>
-            </div>
+            )}
+            {isUnlimited && (
+              <span className="text-xs text-slate-500 whitespace-nowrap">
+                • {t.unlimitedLeads}
+              </span>
+            )}
           </div>
 
           <Link
             href="/portal/billing"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shrink-0 whitespace-nowrap"
           >
             <CreditCard className="w-4 h-4 text-sky-400" />
             {t.managePlan}
@@ -473,9 +474,7 @@ export function ContractorPortalClient({
 
         {availableLeads.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-500">
-            {t.emptyAvailablePrefix}
-            <strong>{t.emptyAvailableBold}</strong>
-            {t.emptyAvailableSuffix}
+            {isVerified ? t.emptyAvailableVerified : t.emptyAvailablePending}
           </div>
         ) : filteredAvailableLeads.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-500">
@@ -484,9 +483,9 @@ export function ContractorPortalClient({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredAvailableLeads.map((lead) => {
-              const urgencyText =
-                URGENCY_LABELS[lang][lead.urgency as keyof (typeof URGENCY_LABELS)['es']] ||
-                lead.urgency;
+              const urgencyText = Object.hasOwn(URGENCY_LABELS[lang], lead.urgency)
+                ? URGENCY_LABELS[lang][lead.urgency as keyof (typeof URGENCY_LABELS)['es']]
+                : lead.urgency;
 
               return (
                 <div
@@ -550,11 +549,11 @@ export function ContractorPortalClient({
                 ? lead.lead_contacts[0]
                 : lead.lead_contacts;
 
-              const cleanPhone = contact?.phone?.replace(/\D/g, '') ?? '';
-              const methodKey = (contact?.authorized_contact_method ??
-                'phone') as keyof (typeof METHOD_LABELS)['es'];
-              const methodText =
-                METHOD_LABELS[lang][methodKey] || contact?.authorized_contact_method || 'Phone';
+              const waDigits = toWhatsAppDigits(contact?.phone);
+              const methodRaw = contact?.authorized_contact_method ?? 'phone';
+              const methodText = Object.hasOwn(METHOD_LABELS[lang], methodRaw)
+                ? METHOD_LABELS[lang][methodRaw as keyof (typeof METHOD_LABELS)['es']]
+                : methodRaw;
 
               return (
                 <div
@@ -592,18 +591,18 @@ export function ContractorPortalClient({
                     </p>
                   </div>
 
-                  {cleanPhone && (
+                  {waDigits.length >= 10 && (
                     <div className="flex gap-2">
                       <a
-                        href={`tel:${cleanPhone}`}
+                        href={`tel:+${waDigits}`}
                         className="flex-1 text-center py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition"
                       >
                         {t.callNow}
                       </a>
                       <a
-                        href={`https://wa.me/1${cleanPhone}`}
+                        href={`https://wa.me/${waDigits}`}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="flex-1 text-center py-2 px-3 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg transition"
                       >
                         {t.openWhatsapp}
@@ -611,12 +610,12 @@ export function ContractorPortalClient({
                     </div>
                   )}
 
-              <CompleteWorkBox
-                leadId={lead.id}
-                completedAt={item.completed_at}
-                completionNotes={item.completion_notes}
-                completionPhotoUrl={item.completion_photo_url}
-              />
+                  <CompleteWorkBox
+                    leadId={lead.id}
+                    completedAt={item.completed_at}
+                    completionNotes={item.completion_notes}
+                    completionPhotoUrl={item.completion_photo_url}
+                  />
                 </div>
               );
             })}
