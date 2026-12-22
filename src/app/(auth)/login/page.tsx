@@ -16,7 +16,7 @@ const LOGIN_COPY = {
     forgotTitle: 'Recuperar contraseña',
     forgotSubtitle: 'Ingresa tu correo y te enviaremos un enlace seguro para crear una nueva contraseña.',
     fullNameLabel: 'Nombre completo',
-    fullNamePlaceholder: 'Ej. Julio Camacho',
+    fullNamePlaceholder: 'Ej. Carlos Pérez',
     emailLabel: 'Correo electrónico',
     passwordLabel: 'Contraseña',
     forgotLink: '¿Olvidaste tu contraseña?',
@@ -203,7 +203,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
-                placeholder="admin@leadradarmiami.com"
+                placeholder="tu@empresa.com"
               />
             </div>
           </div>

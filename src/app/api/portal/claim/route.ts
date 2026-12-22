@@ -3,6 +3,19 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { notifyLeadClaimed } from '@/lib/notifications';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface ClaimRpcResult {
+  ok: boolean;
+  code?: string;
+  error?: string;
+  assignment_id?: string;
+  company_id?: string | null;
+  company_name?: string | null;
+  city?: string | null;
+  zip_code?: string | null;
+}
+
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
   const {
@@ -13,141 +26,84 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
   }
 
-  const { leadId } = await request.json();
-  if (typeof leadId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(leadId)) {
+  let body: { leadId?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Solicitud JSON inválida' }, { status: 400 });
+  }
+
+  const { leadId } = body;
+  if (typeof leadId !== 'string' || !UUID_REGEX.test(leadId)) {
     return NextResponse.json({ error: 'leadId inválido' }, { status: 400 });
   }
 
-  const adminDb = createAdminClient();
-    const { data: profileCheck } = await adminDb
-      .from('contractor_profiles')
-      .select('is_verified, subscription_status')
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    if (!profileCheck || !profileCheck.is_verified) {
-      return NextResponse.json(
-        { error: 'Tu empresa aún está pendiente de verificación por el administrador.' },
-        { status: 403 }
-      );
-    }
-
-  const { data: contractor } = await adminDb
-    .from('contractor_profiles')
-    .select('id, user_id, company_name, subscription_status, monthly_claim_limit')
-    .eq('user_id', user.id)
-    .maybeSingle();
-
   const enforceBilling = process.env.BILLING_ENFORCEMENT_ENABLED === 'true';
+  const adminDb = createAdminClient();
 
-  if (enforceBilling) {
-    const status = contractor?.subscription_status ?? 'inactive';
-    const hasActiveSub = status === 'active' || status === 'trialing';
+  const { data, error: rpcError } = await adminDb.rpc('claim_lead_atomic', {
+    p_lead_id: leadId,
+    p_user_id: user.id,
+    p_enforce_billing: enforceBilling,
+  });
 
-    if (!hasActiveSub) {
-      return NextResponse.json(
-        {
-          error: 'Necesitas una suscripción mensual activa para reclamar leads.',
-          code: 'SUBSCRIPTION_REQUIRED',
-          billingUrl: '/portal/billing',
-        },
-        { status: 402 }
-      );
-    }
-
-    const startOfMonth = new Date();
-    startOfMonth.setUTCDate(1);
-    startOfMonth.setUTCHours(0, 0, 0, 0);
-
-    const { count: claimsThisMonth } = await adminDb
-      .from('lead_assignments')
-      .select('id', { count: 'exact', head: true })
-      .eq('contractor_user_id', user.id)
-      .gte('created_at', startOfMonth.toISOString());
-
-    const limit = contractor?.monthly_claim_limit ?? 8;
-    if ((claimsThisMonth ?? 0) >= limit) {
-      return NextResponse.json(
-        {
-          error: `Alcanzaste el límite de ${limit} leads de tu plan este mes. Mejora tu plan para continuar.`,
-          code: 'PLAN_LIMIT_REACHED',
-          billingUrl: '/portal/billing',
-        },
-        { status: 402 }
-      );
-    }
-  }
-
-  const { data: lead, error: leadError } = await adminDb
-    .from('leads')
-    .select('id, status, has_valid_consent, city, zip_code')
-    .eq('id', leadId)
-    .single();
-
-  if (leadError || !lead) {
-    return NextResponse.json({ error: 'Lead no encontrado' }, { status: 404 });
-  }
-
-  if (lead.status !== 'available') {
-    return NextResponse.json({ error: 'Este lead ya no está disponible' }, { status: 409 });
-  }
-
-  if (!lead.has_valid_consent) {
-    return NextResponse.json({ error: 'Lead bloqueado: sin consentimiento válido' }, { status: 403 });
-  }
-
-  const { error: assignError } = await adminDb
-    .from('lead_assignments')
-    .insert({
-      lead_id: leadId,
-      contractor_user_id: user.id,
-    });
-
-  if (assignError) {
-    const isDuplicate =
-      assignError.code === '23505' ||
-      /duplicate key|unique constraint/i.test(assignError.message || '');
+  if (rpcError) {
+    console.error('[LeadRadar] Error en claim_lead_atomic:', rpcError.message);
     return NextResponse.json(
-      {
-        error: isDuplicate
-          ? 'El lead ya fue reclamado por otro contratista'
-          : `Error al asignar lead: ${assignError.message}`,
-      },
-      { status: isDuplicate ? 409 : 500 }
-    );
-  }
-
-  const { error: updateLeadError } = await adminDb
-    .from('leads')
-    .update({ status: 'assigned', updated_at: new Date().toISOString() })
-    .eq('id', leadId)
-    .eq('status', 'available');
-
-  if (updateLeadError) {
-    return NextResponse.json(
-      { error: `Asignado, pero no se pudo actualizar el estado del lead: ${updateLeadError.message}` },
+      { error: 'No se pudo asignar el lead en este momento.' },
       { status: 500 }
     );
   }
 
-  await adminDb.from('lead_activity').insert({
+  const result = data as ClaimRpcResult | null;
+  if (!result || !result.ok) {
+    const code = result?.code ?? 'CLAIM_FAILED';
+    const message = result?.error ?? 'No se pudo asignar el lead en este momento.';
+
+    if (code === 'SUBSCRIPTION_REQUIRED' || code === 'PLAN_LIMIT_REACHED') {
+      return NextResponse.json(
+        { error: message, code, billingUrl: '/portal/billing' },
+        { status: 402 }
+      );
+    }
+
+    const statusMap: Record<string, number> = {
+      CONTRACTOR_NOT_VERIFIED: 403,
+      CONSENT_MISSING: 403,
+      LEAD_NOT_FOUND: 404,
+      ALREADY_CLAIMED: 409,
+    };
+
+    return NextResponse.json({ error: message, code }, { status: statusMap[code] ?? 400 });
+  }
+
+  const { error: activityError } = await adminDb.from('lead_activity').insert({
     lead_id: leadId,
     actor_id: user.id,
     action: 'claimed',
     metadata: {
       contractor_email: user.email,
-      company_name: contractor?.company_name ?? null,
+      company_name: result.company_name ?? null,
+      company_id: result.company_id ?? null,
+      assignment_id: result.assignment_id ?? null,
     },
   });
+  if (activityError) {
+    console.error('[LeadRadar] Error registrando lead_activity (claim):', activityError.message);
+  }
 
   if (user.email) {
-    await notifyLeadClaimed({
-      leadId: lead.id,
-      city: lead.city,
-      zipCode: lead.zip_code,
-      contractorEmail: user.email,
-      companyName: contractor?.company_name ?? undefined,
-    });
+    try {
+      await notifyLeadClaimed({
+        leadId,
+        city: result.city ?? '',
+        zipCode: result.zip_code ?? '',
+        contractorEmail: user.email,
+        companyName: result.company_name ?? undefined,
+      });
+    } catch (notifyErr) {
+      console.error('[LeadRadar] Error notificando lead reclamado:', notifyErr);
+    }
   }
 
   return NextResponse.json({ success: true });

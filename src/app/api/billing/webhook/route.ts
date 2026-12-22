@@ -17,10 +17,8 @@ export async function POST(request: NextRequest) {
     const stripe = getStripeClient();
     event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
   } catch (err: unknown) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Firma de webhook inválida' },
-      { status: 400 }
-    );
+    console.error('Firma de webhook Stripe inválida:', err);
+    return NextResponse.json({ error: 'Firma de webhook inválida' }, { status: 400 });
   }
 
   const adminDb = createAdminClient();
@@ -34,12 +32,13 @@ export async function POST(request: NextRequest) {
     const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
     const supabaseUserId = sub.metadata?.supabase_user_id;
     const isDeleted = event.type === 'customer.subscription.deleted';
+    const grantsPaidTier = !isDeleted && (sub.status === 'active' || sub.status === 'trialing');
 
     const firstItem = sub.items.data[0];
     const priceId = firstItem?.price?.id;
-    const { tier, limit } = isDeleted
-      ? { tier: 'starter' as const, limit: SUBSCRIPTION_PLANS.starter.claimLimit }
-      : getLimitForPriceId(priceId);
+    const { tier, limit } = grantsPaidTier
+      ? getLimitForPriceId(priceId)
+      : { tier: 'starter' as const, limit: SUBSCRIPTION_PLANS.starter.claimLimit };
 
     const periodEndUnix =
       firstItem?.current_period_end ??
@@ -61,17 +60,20 @@ export async function POST(request: NextRequest) {
       .select('id');
 
     if (customerErr) {
-      return NextResponse.json({ error: customerErr.message }, { status: 500 });
+      console.error('Error actualizando contractor_profiles por stripe_customer_id:', customerErr);
+      return NextResponse.json({ error: 'Database error' }, { status: 500 });
     }
 
     if ((!updatedByCustomer || updatedByCustomer.length === 0) && supabaseUserId) {
       const { error: userErr } = await adminDb
         .from('contractor_profiles')
         .update({ ...updatePayload, stripe_customer_id: customerId })
-        .eq('user_id', supabaseUserId);
+        .eq('user_id', supabaseUserId)
+        .is('stripe_customer_id', null);
 
       if (userErr) {
-        return NextResponse.json({ error: userErr.message }, { status: 500 });
+        console.error('Error en fallback supabase_user_id:', userErr);
+        return NextResponse.json({ error: 'Database error' }, { status: 500 });
       }
     }
   }

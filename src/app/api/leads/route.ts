@@ -7,26 +7,36 @@ import { calculateLeadScore, isMiamiDadeZip } from '@/lib/scoring';
 import { notifyNewLeadReceived } from '@/lib/notifications';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
+// Mantener sincronizado con el texto mostrado junto al checkbox en PublicLeadForm.tsx
+const CANONICAL_CONSENT_DISCLOSURE: Record<'es' | 'en', string> = {
+  es: 'Autorizo a LeadRadar Miami (operado por Ridge Dev LLC) y a contratistas eléctricos independientes en Miami-Dade a contactarme por llamada, SMS/texto o WhatsApp (incluyendo medios automatizados) respecto a mi solicitud. Entiendo que no es una condición para comprar y que puedo revocarlo en cualquier momento.',
+  en: 'I agree to be contacted by LeadRadar Miami (operated by Ridge Dev LLC) and independent electrical contractors in Miami-Dade via phone call, SMS/text, or WhatsApp (including automated technology) regarding my request. I understand consent is not a condition of purchase and may be revoked at any time.',
+};
+
 const createLeadSchema = z.object({
-  city: z.string().min(2),
-  zip_code: z.string().regex(/^\d{5}$/, 'ZIP debe tener 5 dígitos'),
+  city: z.string().trim().min(2).max(80),
+  zip_code: z.string().trim().regex(/^\d{5}$/, 'ZIP debe tener 5 dígitos'),
   property_type: z
     .enum(['residential', 'single_family', 'condo', 'multi_family', 'commercial', 'other'])
     .default('single_family'),
-  project_description: z.string().min(10, 'Describe el trabajo con al menos 10 caracteres'),
+  project_description: z
+    .string()
+    .trim()
+    .min(10, 'Describe el trabajo con al menos 10 caracteres')
+    .max(2000, 'La descripción no puede superar 2000 caracteres'),
   urgency: z
     .enum(['emergency', 'this_week', 'this_month', 'exploring', 'flexible'])
     .default('this_week'),
   preferred_language: z.enum(['es', 'en']).default('es'),
-  budget_range: z.string().optional(),
-  target_project_date: z.string().optional(),
-  full_name: z.string().min(2),
-  phone: z.string().min(7),
-  email: z.string().email().optional().or(z.literal('')),
-  street_address: z.string().optional(),
+  budget_range: z.string().trim().max(80).optional(),
+  target_project_date: z.string().trim().max(32).optional(),
+  full_name: z.string().trim().min(2).max(120),
+  phone: z.string().trim().min(7).max(30),
+  email: z.string().trim().email().max(160).optional().or(z.literal('')),
+  street_address: z.string().trim().max(200).optional(),
   authorized_contact_method: z.enum(['phone', 'sms', 'email', 'whatsapp', 'any']).default('phone'),
   consent_given: z.boolean().default(false),
-  consent_text_snapshot: z.string().optional(),
+  consent_text_snapshot: z.string().max(1000).optional(),
   source_type: z.enum(['web_form', 'manual']).default('web_form'),
   attribution: z
     .object({
@@ -86,32 +96,40 @@ export async function GET(request: NextRequest) {
 
   if (status && status !== 'all') query = query.eq('status', status);
   if (tier && tier !== 'all') query = query.eq('tier', tier);
-  if (zip) query = query.ilike('zip_code', `%${zip}%`);
+  if (zip) query = query.ilike('zip_code', `%${zip.slice(0, 10)}%`);
 
   const { data, error } = await query;
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error('[LeadRadar] Error listando leads:', error.message);
+    return NextResponse.json({ error: 'Error consultando leads' }, { status: 500 });
+  }
 
   return NextResponse.json({ leads: data });
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const parsed = createLeadSchema.safeParse(body);
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Solicitud JSON inválida' }, { status: 400 });
+    }
 
+    const parsed = createLeadSchema.safeParse(body);
     if (!parsed.success) {
       const flat = parsed.error.flatten();
       const firstFieldMsg = Object.values(flat.fieldErrors).flat().find(Boolean);
       return NextResponse.json(
         {
           error: firstFieldMsg ? `Datos inválidos: ${firstFieldMsg}` : 'Datos inválidos',
-          details: flat,
         },
         { status: 400 }
       );
     }
 
     const input = parsed.data;
+    const clientIp = getClientIp(request);
 
     if (input.source_type === 'manual') {
       const { user, role } = await getAuthenticatedPanelRole();
@@ -122,8 +140,7 @@ export async function POST(request: NextRequest) {
         );
       }
     } else {
-      const ip = getClientIp(request);
-      const rl = checkRateLimit(`public-lead:${ip}`, 6, 10 * 60 * 1000);
+      const rl = checkRateLimit(`public-lead:${clientIp}`, 6, 10 * 60 * 1000);
       if (!rl.allowed) {
         return NextResponse.json(
           { error: 'Demasiadas solicitudes en pocos minutos. Intenta nuevamente más tarde.' },
@@ -138,11 +155,17 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const cleanPhone = input.phone.replace(/\D/g, '');
+    if (cleanPhone.length < 10 || cleanPhone.length > 15) {
+      return NextResponse.json(
+        { error: 'Ingresa un número telefónico válido de al menos 10 dígitos.' },
+        { status: 400 }
+      );
+    }
 
     const normalizedPropertyType =
       input.property_type === 'residential' ? 'single_family' : input.property_type;
     const normalizedUrgency = input.urgency === 'exploring' ? 'flexible' : input.urgency;
-    const cleanPhone = input.phone.replace(/\D/g, '');
     const normalizedEmail = input.email ? input.email.trim().toLowerCase() : null;
     const adminDb = createAdminClient();
 
@@ -164,7 +187,7 @@ export async function POST(request: NextRequest) {
 
     if (isSuppressed) {
       return NextResponse.json(
-        { error: 'Este contacto se encuentra en la lista de exclusión (Do Not Contact).' },
+        { error: 'No fue posible procesar esta solicitud con los datos ingresados.' },
         { status: 403 }
       );
     }
@@ -223,14 +246,15 @@ export async function POST(request: NextRequest) {
         has_valid_consent: input.consent_given,
         is_verified: false,
       })
-      .select()
+      .select('id, status')
       .single();
 
-    if (leadError) {
-      if (leadError.code === '23505') {
+    if (leadError || !lead) {
+      if (leadError?.code === '23505') {
         return NextResponse.json({ error: 'Ya existe una solicitud reciente para este contacto.' }, { status: 409 });
       }
-      return NextResponse.json({ error: leadError.message }, { status: 500 });
+      console.error('[LeadRadar] Error creando lead:', leadError?.message);
+      return NextResponse.json({ error: 'No se pudo registrar la solicitud.' }, { status: 500 });
     }
 
     const { error: contactError } = await adminDb.from('lead_contacts').insert({
@@ -241,55 +265,60 @@ export async function POST(request: NextRequest) {
       street_address: input.street_address || null,
       authorized_contact_method: input.authorized_contact_method,
     });
+
     if (contactError) {
-      console.error('[LeadRadar] Error guardando lead_contacts:', contactError.message);
+      console.error('[LeadRadar] Error guardando lead_contacts (rollback):', contactError.message);
+      await adminDb.from('leads').delete().eq('id', lead.id);
+      return NextResponse.json({ error: 'No se pudo guardar la información de contacto.' }, { status: 500 });
     }
 
     if (input.consent_given) {
-      const forwardedFor = request.headers.get('x-forwarded-for');
-      const clientIp =
-        (forwardedFor ? forwardedFor.split(',')[0].trim() : request.headers.get('x-real-ip')) ||
-        'local';
-
       const { error: consentError } = await adminDb.from('consents').insert({
         lead_id: lead.id,
         consent_given: true,
         disclosure_version: 'v1.1-ridgedev',
-        consent_text_snapshot:
-          input.consent_text_snapshot ||
-          'Autorizo a LeadRadar Miami (operado por Ridge Dev LLC) y a contratistas eléctricos independientes en Miami-Dade a contactarme respecto a mi solicitud.',
+        consent_text_snapshot: CANONICAL_CONSENT_DISCLOSURE[input.preferred_language],
         channels: [input.authorized_contact_method],
         ip_address: clientIp,
-        user_agent: request.headers.get('user-agent') || 'unknown',
+        user_agent: (request.headers.get('user-agent') || 'unknown').slice(0, 400),
       });
+
       if (consentError) {
-        console.error('[LeadRadar] Error guardando consentimiento TCPA:', consentError.message);
+        console.error('[LeadRadar] Error guardando consentimiento TCPA (rollback):', consentError.message);
+        await adminDb.from('lead_contacts').delete().eq('lead_id', lead.id);
+        await adminDb.from('leads').delete().eq('id', lead.id);
+        return NextResponse.json({ error: 'No se pudo registrar la autorización de contacto.' }, { status: 500 });
       }
     }
 
-    await adminDb.from('lead_activity').insert({
+    const { error: activityError } = await adminDb.from('lead_activity').insert({
       lead_id: lead.id,
       action: 'created',
       metadata: { score, tier, source_type: input.source_type, attribution: input.attribution ?? null },
     });
+    if (activityError) {
+      console.error('[LeadRadar] Error registrando lead_activity:', activityError.message);
+    }
 
-    await notifyNewLeadReceived({
-      leadId: lead.id,
-      city: input.city,
-      zipCode: input.zip_code,
-      urgency: normalizedUrgency,
-      description: input.project_description,
-      clientName: input.full_name,
-      clientPhone: cleanPhone,
-      score,
-      tier,
-    });
+    try {
+      await notifyNewLeadReceived({
+        leadId: lead.id,
+        city: input.city,
+        zipCode: input.zip_code,
+        urgency: normalizedUrgency,
+        description: input.project_description,
+        clientName: input.full_name,
+        clientPhone: cleanPhone,
+        score,
+        tier,
+      });
+    } catch (notifyErr) {
+      console.error('[LeadRadar] Error notificando nuevo lead:', notifyErr);
+    }
 
-    return NextResponse.json({ lead }, { status: 201 });
+    return NextResponse.json({ ok: true, lead: { id: lead.id, status: lead.status } }, { status: 201 });
   } catch (err: unknown) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Error interno' },
-      { status: 500 }
-    );
+    console.error('[LeadRadar] Error inesperado en POST /api/leads:', err);
+    return NextResponse.json({ error: 'Error interno del servidor' }, { status: 500 });
   }
 }

@@ -9,14 +9,21 @@ const securityHeaders = [
   { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
 ];
 
+const privateRouteHeaders = [
+  { key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, proxy-revalidate' },
+  { key: 'Pragma', value: 'no-cache' },
+  { key: 'Expires', value: '0' },
+  { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
     return [
-      {
-        source: '/(.*)',
-        headers: securityHeaders,
-      },
+      { source: '/(.*)', headers: securityHeaders },
+      { source: '/api/:path*', headers: privateRouteHeaders },
+      { source: '/admin/:path*', headers: privateRouteHeaders },
+      { source: '/portal/:path*', headers: privateRouteHeaders },
     ];
   },
 };

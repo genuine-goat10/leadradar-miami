@@ -9,12 +9,20 @@ const buckets = new Map<string, Bucket>();
 const MAX_BUCKETS = 5000;
 
 export function getClientIp(request: NextRequest): string {
+  if (process.env.TRUST_CF_CONNECTING_IP === 'true') {
+    const cfIp = request.headers.get('cf-connecting-ip')?.trim();
+    if (cfIp) return cfIp.slice(0, 64);
+  }
+
+  const realIp = request.headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp.slice(0, 64);
+
   const forwarded = request.headers.get('x-forwarded-for');
   if (forwarded) {
     const first = forwarded.split(',')[0]?.trim();
-    if (first) return first;
+    if (first) return first.slice(0, 64);
   }
-  return request.headers.get('x-real-ip')?.trim() || 'unknown';
+  return 'unknown';
 }
 
 export function checkRateLimit(
@@ -24,9 +32,14 @@ export function checkRateLimit(
 ): { allowed: boolean; retryAfterSec: number } {
   const now = Date.now();
 
-  if (buckets.size > MAX_BUCKETS) {
+  if (buckets.size >= MAX_BUCKETS) {
     for (const [k, b] of buckets.entries()) {
       if (b.resetAt <= now) buckets.delete(k);
+    }
+    while (buckets.size >= MAX_BUCKETS) {
+      const oldestKey = buckets.keys().next().value;
+      if (oldestKey === undefined) break;
+      buckets.delete(oldestKey);
     }
   }
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
 
@@ -11,7 +11,6 @@ type ApexBidSubStatus =
   | 'CANCELED'
   | 'EXPIRED';
 
-// Mapeo oficial de notificationType en Google Play RTDN
 const RTDN_EVENT_MAP: Record<
   number,
   { code: string; status: ApexBidSubStatus; autoRenewing: boolean; isChargeEvent: boolean }
@@ -45,28 +44,39 @@ const directWorkerSchema = z.object({
   recordRevenue: z.boolean().default(false),
 });
 
-function verifyWebhookSecret(request: NextRequest): boolean {
-  const configuredSecret = process.env.GOOGLE_PLAY_WEBHOOK_SECRET?.trim();
-  if (!configuredSecret) return false;
+function safeSecretEqual(provided: string, expected: string): boolean {
+  const hashA = createHash('sha256').update(provided, 'utf8').digest();
+  const hashB = createHash('sha256').update(expected, 'utf8').digest();
+  return timingSafeEqual(hashA, hashB);
+}
+
+function hashTokenRef(token: string): string {
+  return createHash('sha256').update(token, 'utf8').digest('hex').slice(0, 16);
+}
+
+function verifyHeaderSecret(request: NextRequest, envKey: string): boolean {
+  const expected = process.env[envKey]?.trim();
+  const provided = request.headers.get('x-webhook-secret')?.trim() || '';
+  if (!expected || !provided) return false;
+  return safeSecretEqual(provided, expected);
+}
+
+function verifyPubSubSecret(request: NextRequest): boolean {
+  const expected = process.env.GOOGLE_PLAY_WEBHOOK_SECRET?.trim();
+  if (!expected) return false;
 
   const { searchParams } = new URL(request.url);
+  // TODO: retirar searchParams.get('token') tras migrar Pub/Sub a OIDC/header
   const provided =
     request.headers.get('x-webhook-secret')?.trim() ||
     searchParams.get('token')?.trim() ||
     '';
 
-  if (!provided || provided.length !== configuredSecret.length) {
-    return false;
-  }
-
-  return timingSafeEqual(Buffer.from(provided), Buffer.from(configuredSecret));
+  if (!provided) return false;
+  return safeSecretEqual(provided, expected);
 }
 
 export async function POST(request: NextRequest) {
-  if (!verifyWebhookSecret(request)) {
-    return NextResponse.json({ error: 'Unauthorized webhook request' }, { status: 401 });
-  }
-
   let body: Record<string, unknown>;
   try {
     body = await request.json();
@@ -74,12 +84,29 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
   }
 
+  const pubsubMessage = body.message as { data?: string; messageId?: string } | undefined;
+  const isPubSub = Boolean(pubsubMessage?.data && typeof pubsubMessage.data === 'string');
+
+  if (isPubSub) {
+    if (!verifyPubSubSecret(request)) {
+      return NextResponse.json({ error: 'Unauthorized webhook request' }, { status: 401 });
+    }
+  } else {
+    // Usa APEXBID_WORKER_SECRET si esta configurado; si aun no se ha separado, cae a GOOGLE_PLAY_WEBHOOK_SECRET por header
+    const workerAuthOk = process.env.APEXBID_WORKER_SECRET?.trim()
+      ? verifyHeaderSecret(request, 'APEXBID_WORKER_SECRET')
+      : verifyHeaderSecret(request, 'GOOGLE_PLAY_WEBHOOK_SECRET');
+
+    if (!workerAuthOk) {
+      return NextResponse.json({ error: 'Unauthorized webhook request' }, { status: 401 });
+    }
+  }
+
   const adminDb = createAdminClient();
   const nowIso = new Date().toISOString();
 
   // Rama A: Notificacion oficial Google Cloud Pub/Sub (RTDN)
-  const pubsubMessage = body.message as { data?: string; messageId?: string } | undefined;
-  if (pubsubMessage?.data && typeof pubsubMessage.data === 'string') {
+  if (isPubSub && pubsubMessage?.data) {
     let decoded: Record<string, unknown>;
     try {
       const jsonStr = Buffer.from(pubsubMessage.data, 'base64').toString('utf8');
@@ -88,7 +115,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Malformed Pub/Sub base64 payload' }, { status: 400 });
     }
 
-    // Google Play envia una notificacion de prueba sin subscriptionNotification al configurar Pub/Sub
     if (decoded.testNotification) {
       return NextResponse.json({ ok: true, testNotification: true });
     }
@@ -105,12 +131,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true, ignored: 'Non-subscription RTDN event' });
     }
 
-    const mapped = RTDN_EVENT_MAP[subNotif.notificationType] ?? {
-      code: `RTDN_${subNotif.notificationType}`,
-      status: 'ACTIVE' as ApexBidSubStatus,
-      autoRenewing: true,
-      isChargeEvent: false,
-    };
+    const mapped = RTDN_EVENT_MAP[subNotif.notificationType];
+    if (!mapped) {
+      console.warn('RTDN notificationType desconocido ignorado:', subNotif.notificationType);
+      return NextResponse.json({ ok: true, ignored: 'Unknown RTDN notificationType' });
+    }
 
     const productId = subNotif.subscriptionId || 'apexbid_pro_monthly';
     const defaultPrice = Number(process.env.APEXBID_DEFAULT_SUB_PRICE || '14.99');
@@ -137,7 +162,8 @@ export async function POST(request: NextRequest) {
     );
 
     if (upsertErr) {
-      return NextResponse.json({ error: upsertErr.message }, { status: 500 });
+      console.error('Error upsert apexbid_subscriptions (RTDN):', upsertErr);
+      return NextResponse.json({ error: 'Database error' }, { status: 500 });
     }
 
     if (mapped.isChargeEvent && effectivePrice > 0) {
@@ -145,9 +171,9 @@ export async function POST(request: NextRequest) {
       const netAmount = Number((effectivePrice - feeAmount).toFixed(2));
       const externalRef = pubsubMessage.messageId
         ? `gplay-rtdn-${pubsubMessage.messageId}`
-        : `gplay-${subNotif.purchaseToken.slice(0, 24)}-${nowIso.slice(0, 10)}`;
+        : `gplay-${hashTokenRef(subNotif.purchaseToken)}-${nowIso.slice(0, 10)}`;
 
-      await adminDb.from('financial_transactions').upsert(
+      const { error: txErr } = await adminDb.from('financial_transactions').upsert(
         {
           tx_date: nowIso.slice(0, 10),
           tx_type: 'income',
@@ -162,6 +188,11 @@ export async function POST(request: NextRequest) {
         },
         { onConflict: 'channel,external_ref', ignoreDuplicates: true }
       );
+
+      if (txErr) {
+        console.error('Error upsert financial_transactions (RTDN):', txErr);
+        return NextResponse.json({ error: 'Ledger write error' }, { status: 500 });
+      }
     }
 
     return NextResponse.json({
@@ -198,16 +229,17 @@ export async function POST(request: NextRequest) {
   );
 
   if (syncErr) {
-    return NextResponse.json({ error: syncErr.message }, { status: 500 });
+    console.error('Error upsert apexbid_subscriptions (Worker):', syncErr);
+    return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }
 
   if (item.recordRevenue && item.priceUsd > 0) {
     const gross = Number(item.priceUsd.toFixed(2));
     const fee = Number((gross * 0.15).toFixed(2));
     const net = Number((gross - fee).toFixed(2));
-    const ref = item.orderId || `gplay-${item.purchaseToken.slice(0, 24)}-${nowIso.slice(0, 10)}`;
+    const ref = item.orderId || `gplay-${hashTokenRef(item.purchaseToken)}-${nowIso.slice(0, 10)}`;
 
-    await adminDb.from('financial_transactions').upsert(
+    const { error: txErr } = await adminDb.from('financial_transactions').upsert(
       {
         tx_date: nowIso.slice(0, 10),
         tx_type: 'income',
@@ -222,6 +254,11 @@ export async function POST(request: NextRequest) {
       },
       { onConflict: 'channel,external_ref', ignoreDuplicates: true }
     );
+
+    if (txErr) {
+      console.error('Error upsert financial_transactions (Worker):', txErr);
+      return NextResponse.json({ error: 'Ledger write error' }, { status: 500 });
+    }
   }
 
   return NextResponse.json({

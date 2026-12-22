@@ -9,8 +9,13 @@ function resolveFromAddress(): string {
 }
 
 function getAppUrl(): string {
-  const raw = (process.env.NEXT_PUBLIC_APP_URL || 'https://leadradar-miami-main.vercel.app').trim();
-  return raw.replace(/\/+$/, '');
+  const fallback = 'https://leadradar-miami-main.vercel.app';
+  const raw = (process.env.NEXT_PUBLIC_APP_URL || fallback).trim().replace(/\/+$/, '');
+  return /^https?:\/\//i.test(raw) ? raw : fallback;
+}
+
+function sanitizeSubject(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').trim().slice(0, 180);
 }
 
 function escapeHtml(value?: string | null): string {
@@ -65,9 +70,10 @@ async function sendEmailViaResend({
   const apiKey = process.env.RESEND_API_KEY;
   const from = resolveFromAddress();
   const cleanTo = to.map((e) => e.trim()).filter(Boolean);
+  const cleanSubject = sanitizeSubject(subject);
 
   if (!apiKey || cleanTo.length === 0) {
-    console.log('[LeadRadar Notification - Preview]', { to: cleanTo, subject });
+    console.log('[LeadRadar Notification - Preview]', { to: cleanTo, subject: cleanSubject });
     return;
   }
 
@@ -78,7 +84,7 @@ async function sendEmailViaResend({
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ from, to: cleanTo, subject, html }),
+      body: JSON.stringify({ from, to: cleanTo, subject: cleanSubject, html }),
     });
 
     if (!res.ok) {
@@ -126,7 +132,7 @@ export async function notifyNewLeadReceived(payload: {
         <li><strong>Teléfono:</strong> ${escapeHtml(formatPhoneDisplay(payload.clientPhone))}</li>
         <li><strong>Urgencia:</strong> ${escapeHtml(payload.urgency)}</li>
       </ul>
-      <a href="${appUrl}/admin/leads/${encodeURIComponent(payload.leadId)}" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 13px;">
+      <a href="${escapeHtml(appUrl)}/admin/leads/${encodeURIComponent(payload.leadId)}" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 13px;">
         Revisar y publicar lead
       </a>
     `
@@ -160,7 +166,7 @@ export async function notifyLeadClaimed(payload: {
         <p style="font-size: 14px; line-height: 1.6; margin: 0 0 16px;">
           Confirmamos que esta oportunidad eléctrica fue asignada a <strong>${escapeHtml(payload.companyName || payload.contractorEmail)}</strong>. Ya puedes ver los datos de contacto del cliente en tu portal.
         </p>
-        <a href="${appUrl}/portal" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 13px;">
+        <a href="${escapeHtml(appUrl)}/portal" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 13px;">
           Abrir Portal de Contratistas
         </a>
       `
@@ -176,7 +182,7 @@ export async function notifyLeadClaimed(payload: {
         <p style="font-size: 14px; margin: 0 0 16px;">
           <strong>Contratista asignado:</strong> ${escapeHtml(contractorLabel)}
         </p>
-        <a href="${appUrl}/admin/leads/${encodeURIComponent(payload.leadId)}" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 13px;">
+        <a href="${escapeHtml(appUrl)}/admin/leads/${encodeURIComponent(payload.leadId)}" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 13px;">
           Ver detalle en Admin
         </a>
       `
@@ -219,7 +225,7 @@ export async function notifyNewContractorRegistered(payload: {
         <li><strong>Correo:</strong> ${escapeHtml(payload.email)}</li>
         <li><strong>Cobertura ZIP:</strong> ${escapeHtml(zipsLabel)}</li>
       </ul>
-      <a href="${appUrl}/admin/contractors" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 13px;">
+      <a href="${escapeHtml(appUrl)}/admin/contractors" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 13px;">
         Revisar y aprobar contratista
       </a>
     `
@@ -244,7 +250,7 @@ export async function notifyContractorApproved(payload: {
       <p style="font-size: 14px; line-height: 1.6; margin: 0 0 16px;">
         Hola ${escapeHtml(payload.contactName)}, hemos verificado el perfil de tu empresa. Ya puedes ingresar a tu portal para revisar solicitudes eléctricas disponibles en Miami-Dade County.
       </p>
-      <a href="${appUrl}/login" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 13px;">
+      <a href="${escapeHtml(appUrl)}/login" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 13px;">
         Entrar al Portal de Contratistas
       </a>
     `

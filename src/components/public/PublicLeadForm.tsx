@@ -465,11 +465,11 @@ export function PublicLeadForm() {
               <span className="text-xs text-slate-600 leading-relaxed">{t.consentLabel}</span>
             </label>
             <div className="pl-7 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-              <Link href="/privacy/leadradar" target="_blank" rel="noreferrer" className="underline hover:text-slate-800">
+              <Link href="/privacy" target="_blank" rel="noreferrer" className="underline hover:text-slate-800">
                 {lang === 'es' ? 'Política de Privacidad' : 'Privacy Policy'}
               </Link>
               <span>•</span>
-              <Link href="/terms/leadradar" target="_blank" rel="noreferrer" className="underline hover:text-slate-800">
+              <Link href="/terms" target="_blank" rel="noreferrer" className="underline hover:text-slate-800">
                 {lang === 'es' ? 'Términos de Servicio' : 'Terms of Service'}
               </Link>
             </div>

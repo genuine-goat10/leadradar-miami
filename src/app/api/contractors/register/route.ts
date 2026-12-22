@@ -10,7 +10,7 @@ const registerSchema = z.object({
   license_number: z.string().trim().max(60).optional().or(z.literal('')),
   phone: z.string().trim().min(10).max(30),
   email: z.string().trim().email(),
-  password: z.string().min(6).max(128),
+  password: z.string().min(8).max(128),
   service_zips: z.array(z.string().trim().regex(/^33[012]\d{2}$/)).optional(),
   terms_accepted: z.literal(true, { error: 'Debes aceptar los Términos de Servicio.' }),
 });
@@ -25,12 +25,13 @@ export async function POST(request: NextRequest) {
         { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
       );
     }
+
     const body = await request.json();
     const parsed = registerSchema.safeParse(body);
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Datos de registro inválidos. Revisa correo, teléfono o contraseña.' },
+        { error: 'Datos de registro inválidos. Revisa correo, teléfono o contraseña (mínimo 8 caracteres).' },
         { status: 400 }
       );
     }
@@ -49,6 +50,7 @@ export async function POST(request: NextRequest) {
 
     const adminDb = createAdminClient();
 
+    // TODO (antes de lanzamiento): cambiar email_confirm a false tras confirmar SMTP/Resend en Supabase Auth y mensaje de verificación en la UI
     const { data: authData, error: authError } = await adminDb.auth.admin.createUser({
       email,
       password,
@@ -64,15 +66,16 @@ export async function POST(request: NextRequest) {
     });
 
     if (authError || !authData.user) {
+      console.error('Error createUser en registro de contratista:', authError?.message);
       return NextResponse.json(
-        { error: authError?.message || 'No se pudo crear la cuenta de acceso.' },
+        { error: 'No se pudo completar el registro con ese correo. Si ya tienes cuenta, inicia sesión.' },
         { status: 400 }
       );
     }
 
     const userId = authData.user.id;
 
-    await adminDb.from('profiles').upsert(
+    const { error: rolesError } = await adminDb.from('profiles').upsert(
       {
         id: userId,
         email,
@@ -80,6 +83,15 @@ export async function POST(request: NextRequest) {
       },
       { onConflict: 'id' }
     );
+
+    if (rolesError) {
+      console.error('Error upsert profiles:', rolesError);
+      await adminDb.auth.admin.deleteUser(userId);
+      return NextResponse.json(
+        { error: 'No se pudo inicializar el perfil de la cuenta.' },
+        { status: 500 }
+      );
+    }
 
     const { error: profileError } = await adminDb.from('contractor_profiles').upsert(
       {
@@ -97,25 +109,32 @@ export async function POST(request: NextRequest) {
     );
 
     if (profileError) {
+      console.error('Error upsert contractor_profiles:', profileError);
+      await adminDb.auth.admin.deleteUser(userId);
       return NextResponse.json(
-        { error: profileError.message || 'No se pudo guardar el perfil de la empresa.' },
+        { error: 'No se pudo guardar el perfil de la empresa.' },
         { status: 500 }
       );
     }
 
-    await notifyNewContractorRegistered({
-      companyName: company_name,
-      contactName: contact_name,
-      licenseNumber: license_number || null,
-      phone: cleanPhone,
-      email,
-      serviceZips: service_zips ?? [],
-    });
+    try {
+      await notifyNewContractorRegistered({
+        companyName: company_name,
+        contactName: contact_name,
+        licenseNumber: license_number || null,
+        phone: cleanPhone,
+        email,
+        serviceZips: service_zips ?? [],
+      });
+    } catch (notifyErr) {
+      console.error('Fallo notificación de nuevo contratista:', notifyErr);
+    }
 
     return NextResponse.json({ ok: true, userId }, { status: 201 });
   } catch (err: unknown) {
+    console.error('Error inesperado en /api/contractors/register:', err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Error inesperado en el servidor' },
+      { error: 'Error inesperado en el servidor' },
       { status: 500 }
     );
   }

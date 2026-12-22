@@ -62,14 +62,14 @@ export default function HomePage() {
         </p>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-4">
           <a
-            href="/privacy/leadradar"
+            href="/privacy"
             className="font-medium text-slate-600 underline hover:text-slate-900"
           >
             Privacy Policy
           </a>
           <span>•</span>
           <a
-            href="/terms/leadradar"
+            href="/terms"
             className="font-medium text-slate-600 underline hover:text-slate-900"
           >
             Terms of Service
