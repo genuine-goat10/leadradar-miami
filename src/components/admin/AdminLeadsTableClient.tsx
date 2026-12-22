@@ -120,11 +120,12 @@ const STATUS_STYLES: Record<string, string> = {
 type StatusFilter = 'all' | 'new' | 'available' | 'assigned' | 'closed';
 
 function escapeCsvCell(value: string | number | boolean): string {
-  const str = String(value ?? '');
-  if (/[",\r\n]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
+  const raw = String(value ?? '');
+  const safe = /^(?:[\t\r]|\s*[=+\-@])/.test(raw) ? `'${raw}` : raw;
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
   }
-  return str;
+  return safe;
 }
 
 function formatShortDate(iso: string, lang: 'es' | 'en') {
@@ -161,8 +162,8 @@ export function AdminLeadsTableClient({ leads }: { leads: AdminLeadRow[] }) {
 
       if (!q) return true;
       return (
-        lead.city.toLowerCase().includes(q) ||
-        lead.zip_code.toLowerCase().includes(q) ||
+        (lead.city ?? '').toLowerCase().includes(q) ||
+        (lead.zip_code ?? '').toLowerCase().includes(q) ||
         (lead.project_description ?? '').toLowerCase().includes(q)
       );
     });
@@ -228,7 +229,7 @@ export function AdminLeadsTableClient({ leads }: { leads: AdminLeadRow[] }) {
             type="button"
             onClick={handleExportCsv}
             disabled={filteredLeads.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition disabled:opacity-50 whitespace-nowrap"
           >
             <Download className="w-4 h-4 text-slate-600" />
             {t.exportCsv}
@@ -269,17 +270,17 @@ export function AdminLeadsTableClient({ leads }: { leads: AdminLeadRow[] }) {
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+          <table className="w-full text-[13px] text-left">
+            <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 text-[11px] uppercase tracking-tight">
               <tr>
-                <th className="px-4 py-3">{t.colLocation}</th>
-                <th className="px-4 py-3">{t.colTier}</th>
-                <th className="px-4 py-3">{t.colScore}</th>
-                <th className="px-4 py-3">{t.colConsent}</th>
-                <th className="px-4 py-3">{t.colStatus}</th>
-                <th className="px-4 py-3">{t.colJob}</th>
-                <th className="px-4 py-3">{t.colDate}</th>
-                <th className="px-4 py-3 text-right">{t.colAction}</th>
+                <th className="pl-3.5 pr-2 py-2.5 whitespace-nowrap">{t.colLocation}</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">{t.colTier}</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">{t.colScore}</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">{t.colConsent}</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">{t.colStatus}</th>
+                <th className="px-2 py-2.5">{t.colJob}</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">{t.colDate}</th>
+                <th className="pl-2 pr-3.5 py-2.5 text-right whitespace-nowrap">{t.colAction}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -306,47 +307,50 @@ export function AdminLeadsTableClient({ leads }: { leads: AdminLeadRow[] }) {
 
                   return (
                     <tr key={lead.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">
+                      <td className="pl-3.5 pr-2 py-2.5 font-medium text-slate-900 whitespace-nowrap">
                         {lead.city}{' '}
                         <span className="text-slate-500 font-normal">({lead.zip_code})</span>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-2 py-2.5 whitespace-nowrap">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                          className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                             TIER_STYLES[lead.tier] ?? 'bg-slate-100 text-slate-700'
                           }`}
                         >
                           {t.tierPrefix} {lead.tier}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">
+                      <td className="px-2 py-2.5 font-semibold text-slate-800 whitespace-nowrap">
                         {lead.score}/100
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-2 py-2.5 whitespace-nowrap">
                         {lead.has_valid_consent ? (
                           <span className="inline-flex items-center gap-1 text-sky-700 text-xs font-semibold">
-                            <CheckCircle2 className="w-4 h-4 text-sky-600" /> {t.authorized}
+                            <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" /> {t.authorized}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-amber-700 text-xs font-semibold">
-                            <AlertTriangle className="w-4 h-4 text-amber-600" /> {t.noConsent}
+                            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" /> {t.noConsent}
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-2 py-2.5 whitespace-nowrap">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${statusBadge}`}
+                          className={`px-2 py-0.5 rounded-full text-xs font-semibold ${statusBadge}`}
                         >
                           {statusLabel}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-slate-600 max-w-xs truncate">
+                      <td
+                        className="px-2 py-2.5 text-slate-600 min-w-[120px] max-w-[160px] lg:max-w-[190px] xl:max-w-[250px] 2xl:max-w-[320px] truncate"
+                        title={lead.project_description}
+                      >
                         {lead.project_description}
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
+                      <td className="px-2 py-2.5 text-xs text-slate-500 whitespace-nowrap">
                         {formatShortDate(lead.created_at, lang)}
                       </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <td className="pl-2 pr-3.5 py-2.5 text-right whitespace-nowrap">
                         <Link
                           href={`/admin/leads/${lead.id}`}
                           className="text-sky-700 hover:text-sky-800 font-semibold underline"
@@ -363,7 +367,7 @@ export function AdminLeadsTableClient({ leads }: { leads: AdminLeadRow[] }) {
         </div>
 
         {leads.length > 0 && (
-          <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 text-xs text-slate-500">
+          <div className="px-3.5 py-2.5 bg-slate-50 border-t border-slate-200 text-xs text-slate-500">
             {t.showingCount} <strong>{filteredLeads.length}</strong> {t.ofCount}{' '}
             <strong>{leads.length}</strong>
           </div>
