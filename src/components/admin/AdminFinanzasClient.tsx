@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -42,10 +42,11 @@ interface LiveMetrics {
   apexBidMrrNet?: number;
 }
 
-type CostCenterFilter = 'ALL' | '00-GENERAL-LLC' | '01-APEXBID' | '02-LEADRADAR';
+type CostCenterKey = '00-GENERAL-LLC' | '01-APEXBID' | '02-LEADRADAR';
+type CostCenterFilter = 'ALL' | CostCenterKey;
 
 const COST_CENTER_LABELS: Record<
-  '00-GENERAL-LLC' | '01-APEXBID' | '02-LEADRADAR',
+  CostCenterKey,
   { es: string; en: string; badge: string }
 > = {
   '00-GENERAL-LLC': {
@@ -73,6 +74,20 @@ function fmtUSD(val: number): string {
   }).format(Number(val) || 0);
 }
 
+function escapeCsvCell(value: string | number | boolean | null | undefined): string {
+  const raw = String(value ?? '');
+  const safe = /^(?:[\t\r]|\s*[=+\-@])/.test(raw) ? `'${raw}` : raw;
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+function fmtCsvNumber(value: number | null | undefined): string {
+  const num = Number(value);
+  return Number.isFinite(num) ? num.toFixed(2) : '0.00';
+}
+
 function splitCsvLine(line: string): string[] {
   const result: string[] = [];
   let current = '';
@@ -97,15 +112,28 @@ function splitCsvLine(line: string): string[] {
   return result;
 }
 
+function isValidIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
 function normalizeDate(raw: string): string | null {
   const cleaned = raw.replace(/['"]/g, '').trim();
   if (/^\d{4}-\d{2}-\d{2}/.test(cleaned)) {
-    return cleaned.slice(0, 10);
+    const candidate = cleaned.slice(0, 10);
+    return isValidIsoDate(candidate) ? candidate : null;
   }
   const slashMatch = cleaned.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if (slashMatch) {
     const [, m, d, y] = slashMatch;
-    return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    const candidate = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    return isValidIsoDate(candidate) ? candidate : null;
   }
   return null;
 }
@@ -121,17 +149,15 @@ export function AdminFinanzasClient({
   const isEs = lang === 'es';
 
   const [transactions, setTransactions] = useState<FinancialTransactionItem[]>(initialTransactions);
+  const [metrics, setMetrics] = useState<LiveMetrics>(liveMetrics);
   const [costCenterFilter, setCostCenterFilter] = useState<CostCenterFilter>('ALL');
   const [monthFilter, setMonthFilter] = useState<string>('ALL');
   const [taxRate, setTaxRate] = useState<number>(27.5);
 
-  // Formulario de nuevo movimiento
   const todayIso = new Date().toISOString().slice(0, 10);
   const [txDate, setTxDate] = useState<string>(todayIso);
   const [txType, setTxType] = useState<'income' | 'expense'>('expense');
-  const [costCenter, setCostCenter] = useState<'00-GENERAL-LLC' | '01-APEXBID' | '02-LEADRADAR'>(
-    '02-LEADRADAR'
-  );
+  const [costCenter, setCostCenter] = useState<CostCenterKey>('02-LEADRADAR');
   const [channel, setChannel] = useState<'stripe' | 'google_play' | 'bank' | 'card' | 'other'>(
     'card'
   );
@@ -142,14 +168,10 @@ export function AdminFinanzasClient({
   const [autoCalcFee, setAutoCalcFee] = useState<boolean>(true);
   const [externalRef, setExternalRef] = useState<string>('');
 
-  // Importador CSV
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [csvPreset, setCsvPreset] = useState<'stripe' | 'google_play' | 'bank'>('stripe');
-  const [csvDefaultCenter, setCsvDefaultCenter] = useState<
-    '00-GENERAL-LLC' | '01-APEXBID' | '02-LEADRADAR'
-  >('02-LEADRADAR');
+  const [csvDefaultCenter, setCsvDefaultCenter] = useState<CostCenterKey>('02-LEADRADAR');
 
-  // Calculadoras Break-Even
   const [leadRadarFixedCost, setLeadRadarFixedCost] = useState<number>(125);
   const [leadRadarPlanPrice, setLeadRadarPlanPrice] = useState<number>(99);
   const [apexBidFixedCost, setApexBidFixedCost] = useState<number>(20);
@@ -158,7 +180,16 @@ export function AdminFinanzasClient({
   const [busy, setBusy] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // Recalculo automatico de comision de pasarela
+  function subCountLabel(count: number): string {
+    if (isEs) return count === 1 ? 'suscripción' : 'suscripciones';
+    return count === 1 ? 'active sub' : 'active subs';
+  }
+
+  function clientCountLabel(count: number): string {
+    if (isEs) return count === 1 ? 'cliente' : 'clientes';
+    return count === 1 ? 'sub' : 'subs';
+  }
+
   function handleGrossOrChannelChange(
     newGross: string,
     newChannel: 'stripe' | 'google_play' | 'bank' | 'card' | 'other',
@@ -166,7 +197,7 @@ export function AdminFinanzasClient({
     keepAuto: boolean
   ) {
     const num = parseFloat(newGross);
-    if (!keepAuto || newType !== 'income' || isNaN(num) || num <= 0) {
+    if (!keepAuto || newType !== 'income' || !Number.isFinite(num) || num <= 0) {
       if (newType === 'expense') setFeeAmount('0');
       return;
     }
@@ -182,7 +213,7 @@ export function AdminFinanzasClient({
   const availableMonths = useMemo(() => {
     const set = new Set<string>();
     for (const tx of transactions) {
-      if (tx.tx_date?.length >= 7) set.add(tx.tx_date.slice(0, 7));
+      if (tx.tx_date && tx.tx_date.length >= 7) set.add(tx.tx_date.slice(0, 7));
     }
     return Array.from(set).sort().reverse();
   }, [transactions]);
@@ -190,7 +221,7 @@ export function AdminFinanzasClient({
   const filteredTransactions = useMemo(() => {
     return transactions.filter((tx) => {
       if (costCenterFilter !== 'ALL' && tx.cost_center !== costCenterFilter) return false;
-      if (monthFilter !== 'ALL' && !tx.tx_date.startsWith(monthFilter)) return false;
+      if (monthFilter !== 'ALL' && !(tx.tx_date ?? '').startsWith(monthFilter)) return false;
       return true;
     });
   }, [transactions, costCenterFilter, monthFilter]);
@@ -202,7 +233,7 @@ export function AdminFinanzasClient({
     let totalExpenses = 0;
 
     const byCenter: Record<
-      '00-GENERAL-LLC' | '01-APEXBID' | '02-LEADRADAR',
+      CostCenterKey,
       { netIncome: number; expenses: number; profit: number }
     > = {
       '00-GENERAL-LLC': { netIncome: 0, expenses: 0, profit: 0 },
@@ -216,27 +247,28 @@ export function AdminFinanzasClient({
       const gross = Number(tx.gross_amount) || 0;
       const fee = Number(tx.fee_amount) || 0;
       const net = Number(tx.net_amount) || 0;
-      const mKey = tx.tx_date.slice(0, 7);
+      const mKey = (tx.tx_date ?? '').slice(0, 7);
 
-      if (!byMonthMap.has(mKey)) {
+      if (mKey && !byMonthMap.has(mKey)) {
         byMonthMap.set(mKey, { month: mKey, netIncome: 0, expenses: 0 });
       }
-      const mEntry = byMonthMap.get(mKey)!;
+      const mEntry = mKey ? byMonthMap.get(mKey) : null;
+      const hasCenter = Object.hasOwn(byCenter, tx.cost_center);
 
       if (tx.tx_type === 'income') {
         grossIncome += gross;
         totalFees += fee;
         netIncome += net;
-        byCenter[tx.cost_center].netIncome += net;
-        mEntry.netIncome += net;
+        if (hasCenter) byCenter[tx.cost_center].netIncome += net;
+        if (mEntry) mEntry.netIncome += net;
       } else {
         totalExpenses += gross;
-        byCenter[tx.cost_center].expenses += gross;
-        mEntry.expenses += gross;
+        if (hasCenter) byCenter[tx.cost_center].expenses += gross;
+        if (mEntry) mEntry.expenses += gross;
       }
     }
 
-    for (const k of Object.keys(byCenter) as Array<keyof typeof byCenter>) {
+    for (const k of Object.keys(byCenter) as CostCenterKey[]) {
       byCenter[k].profit = byCenter[k].netIncome - byCenter[k].expenses;
     }
 
@@ -264,8 +296,11 @@ export function AdminFinanzasClient({
   async function reloadTransactions() {
     const res = await fetch('/api/admin/finanzas');
     if (res.ok) {
-      const data = await res.json();
-      setTransactions(data.transactions ?? []);
+      const data = await res.json().catch(() => null);
+      if (data) {
+        setTransactions(data.transactions ?? []);
+        if (data.liveMetrics) setMetrics(data.liveMetrics);
+      }
     }
   }
 
@@ -273,12 +308,24 @@ export function AdminFinanzasClient({
     e.preventDefault();
     setFeedback(null);
     const gross = parseFloat(grossAmount);
-    const fee = parseFloat(feeAmount) || 0;
+    const fee = Math.max(0, parseFloat(feeAmount) || 0);
+    const cleanDesc = description.trim();
+    const cleanCat = category.trim();
 
-    if (isNaN(gross) || gross <= 0) {
+    if (!Number.isFinite(gross) || gross <= 0) {
       setFeedback({
         type: 'err',
         text: isEs ? 'Ingresa un monto bruto mayor a $0.' : 'Enter a gross amount greater than $0.',
+      });
+      return;
+    }
+
+    if (cleanDesc.length < 2) {
+      setFeedback({
+        type: 'err',
+        text: isEs
+          ? 'La descripción debe tener al menos 2 caracteres.'
+          : 'Description must be at least 2 characters.',
       });
       return;
     }
@@ -293,15 +340,19 @@ export function AdminFinanzasClient({
           tx_type: txType,
           cost_center: costCenter,
           channel,
-          category,
-          description: description.trim(),
+          category: cleanCat || 'Operaciones',
+          description: cleanDesc.slice(0, 240),
           gross_amount: gross,
           fee_amount: txType === 'income' ? fee : 0,
-          external_ref: externalRef.trim() || null,
+          external_ref: externalRef.trim().slice(0, 160) || null,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error guardando movimiento');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          data.error || (isEs ? 'Error guardando movimiento.' : 'Error saving transaction.')
+        );
+      }
 
       setDescription('');
       setGrossAmount('');
@@ -317,7 +368,12 @@ export function AdminFinanzasClient({
     } catch (err: unknown) {
       setFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Error inesperado',
+        text:
+          err instanceof Error
+            ? err.message
+            : isEs
+            ? 'Error inesperado.'
+            : 'Unexpected error.',
       });
     } finally {
       setBusy(false);
@@ -340,13 +396,22 @@ export function AdminFinanzasClient({
       const res = await fetch(`/api/admin/finanzas?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'No se pudo eliminar');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          data.error || (isEs ? 'No se pudo eliminar.' : 'Could not delete entry.')
+        );
+      }
       setTransactions((prev) => prev.filter((t) => t.id !== id));
     } catch (err: unknown) {
       setFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Error eliminando movimiento',
+        text:
+          err instanceof Error
+            ? err.message
+            : isEs
+            ? 'Error eliminando movimiento.'
+            : 'Error deleting entry.',
       });
     } finally {
       setBusy(false);
@@ -375,7 +440,7 @@ export function AdminFinanzasClient({
       const batch: Array<{
         tx_date: string;
         tx_type: 'income' | 'expense';
-        cost_center: '00-GENERAL-LLC' | '01-APEXBID' | '02-LEADRADAR';
+        cost_center: CostCenterKey;
         channel: 'stripe' | 'google_play' | 'bank' | 'card' | 'other';
         category: string;
         description: string;
@@ -413,30 +478,31 @@ export function AdminFinanzasClient({
           '0'
         ).replace(/[$,]/g, '');
         const numericAmount = parseFloat(rawAmountStr);
-        if (isNaN(numericAmount) || numericAmount === 0) continue;
+        if (!Number.isFinite(numericAmount) || numericAmount === 0) continue;
 
         const rawFeeStr = (rowMap['fee'] || rowMap['fee_amount'] || '0').replace(/[$,]/g, '');
-        const parsedFee = Math.abs(parseFloat(rawFeeStr)) || 0;
+        const parsedFeeRaw = parseFloat(rawFeeStr);
+        const parsedFee = Number.isFinite(parsedFeeRaw) ? Math.abs(parsedFeeRaw) : 0;
 
         const isIncome = csvPreset === 'bank' ? numericAmount > 0 : true;
         const gross = Math.abs(numericAmount);
-        const computedFee =
-          !isIncome
-            ? 0
-            : parsedFee > 0
-            ? parsedFee
-            : csvPreset === 'stripe'
-            ? Number((gross * 0.029 + 0.3).toFixed(2))
-            : csvPreset === 'google_play'
-            ? Number((gross * 0.15).toFixed(2))
-            : 0;
+        const computedFee = !isIncome
+          ? 0
+          : parsedFee > 0
+          ? parsedFee
+          : csvPreset === 'stripe'
+          ? Number((gross * 0.029 + 0.3).toFixed(2))
+          : csvPreset === 'google_play'
+          ? Number((gross * 0.15).toFixed(2))
+          : 0;
 
-        const desc =
+        const rawDesc =
           rowMap['description'] ||
           rowMap['descripcion'] ||
           rowMap['product title'] ||
           rowMap['customer email'] ||
           `Importación ${csvPreset.toUpperCase()} #${i}`;
+        const desc = rawDesc.trim().length >= 2 ? rawDesc.trim() : `CSV #${i}`;
 
         const ref =
           rowMap['id'] ||
@@ -454,7 +520,7 @@ export function AdminFinanzasClient({
           description: desc.slice(0, 220),
           gross_amount: gross,
           fee_amount: computedFee,
-          external_ref: ref.slice(0, 150),
+          external_ref: ref.trim().slice(0, 150) || null,
         });
       }
 
@@ -467,25 +533,44 @@ export function AdminFinanzasClient({
       }
 
       setBusy(true);
-      const res = await fetch('/api/admin/finanzas', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transactions: batch }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error importando CSV');
+      let totalInserted = 0;
+      let totalSkipped = 0;
+      const chunkSize = 500;
+
+      for (let start = 0; start < batch.length; start += chunkSize) {
+        const chunk = batch.slice(start, start + chunkSize);
+        const res = await fetch('/api/admin/finanzas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ transactions: chunk }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (start > 0) await reloadTransactions();
+          throw new Error(
+            data.error || (isEs ? 'Error importando CSV.' : 'Error importing CSV.')
+          );
+        }
+        totalInserted += Number(data.inserted) || 0;
+        totalSkipped += Number(data.skippedDuplicates) || 0;
+      }
 
       await reloadTransactions();
       setFeedback({
         type: 'ok',
         text: isEs
-          ? `CSV procesado: ${data.inserted} movimientos nuevos importados (${data.skippedDuplicates} duplicados omitidos).`
-          : `CSV processed: ${data.inserted} new transactions imported (${data.skippedDuplicates} duplicates skipped).`,
+          ? `CSV procesado: ${totalInserted} movimientos nuevos importados (${totalSkipped} duplicados omitidos).`
+          : `CSV processed: ${totalInserted} new transactions imported (${totalSkipped} duplicates skipped).`,
       });
     } catch (err: unknown) {
       setFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Error leyendo archivo CSV',
+        text:
+          err instanceof Error
+            ? err.message
+            : isEs
+            ? 'Error leyendo archivo CSV.'
+            : 'Error reading CSV file.',
       });
     } finally {
       setBusy(false);
@@ -507,24 +592,27 @@ export function AdminFinanzasClient({
       'Referencia',
     ];
     const rows = filteredTransactions.map((tx) => [
-      tx.tx_date,
-      tx.tx_type,
-      tx.cost_center,
-      tx.channel,
-      `"${tx.category.replace(/"/g, '""')}"`,
-      `"${tx.description.replace(/"/g, '""')}"`,
-      Number(tx.gross_amount).toFixed(2),
-      Number(tx.fee_amount).toFixed(2),
-      Number(tx.net_amount).toFixed(2),
-      `"${(tx.external_ref ?? '').replace(/"/g, '""')}"`,
+      escapeCsvCell(tx.tx_date),
+      escapeCsvCell(tx.tx_type),
+      escapeCsvCell(tx.cost_center),
+      escapeCsvCell(tx.channel),
+      escapeCsvCell(tx.category),
+      escapeCsvCell(tx.description),
+      fmtCsvNumber(tx.gross_amount),
+      fmtCsvNumber(tx.fee_amount),
+      fmtCsvNumber(tx.net_amount),
+      escapeCsvCell(tx.external_ref ?? ''),
     ]);
-    const csvContent = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const csvContent =
+      '\uFEFF' + [header.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `RidgeDev_LLC_Finanzas_${costCenterFilter}_${todayIso}.csv`;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
     URL.revokeObjectURL(url);
   }
 
@@ -533,20 +621,20 @@ export function AdminFinanzasClient({
     ...summary.monthlySeries.map((m) => Math.max(m.netIncome, m.expenses))
   );
 
-  // Calculos Break-Even netos (descontando comisiones)
-  const leadRadarNetPerSub = Math.max(1, leadRadarPlanPrice * (1 - 0.029) - 0.3);
+  const leadRadarNetPerSub = Math.max(0.01, leadRadarPlanPrice * (1 - 0.029) - 0.3);
   const leadRadarSubsNeeded = Math.ceil(leadRadarFixedCost / leadRadarNetPerSub);
 
-  const apexBidNetPerSub = Math.max(1, apexBidPlanPrice * (1 - 0.15));
+  const apexBidNetPerSub = Math.max(0.01, apexBidPlanPrice * (1 - 0.15));
   const apexBidSubsNeeded = Math.ceil(apexBidFixedCost / apexBidNetPerSub);
 
+  const apexSubsCount = metrics.apexBidActiveSubs ?? 0;
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-6 space-y-6">
-      {/* Encabezado y Filtros */}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-700 bg-sky-100 px-2.5 py-1 rounded-full mb-2">
-            <Landmark className="w-3.5 h-3.5" />
+            <Landmark className="w-3.5 h-3.5 shrink-0" />
             Ridge Dev LLC • Florida
           </div>
           <h1 className="text-2xl font-bold text-slate-900">
@@ -562,9 +650,9 @@ export function AdminFinanzasClient({
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/admin"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 transition"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 transition whitespace-nowrap"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             {isEs ? 'Volver al Dashboard' : 'Back to Dashboard'}
           </Link>
           <select
@@ -596,9 +684,10 @@ export function AdminFinanzasClient({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 text-xs font-semibold transition"
+            disabled={filteredTransactions.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 text-xs font-semibold transition disabled:opacity-50 whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5 shrink-0" />
             {isEs ? 'Exportar CPA (CSV)' : 'Export CPA (CSV)'}
           </button>
         </div>
@@ -616,24 +705,23 @@ export function AdminFinanzasClient({
         </div>
       )}
 
-      {/* Tarjetas KPI Principales */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-500 uppercase">
             <span>{isEs ? 'Ingresos Netos' : 'Net Revenue'}</span>
-            <ArrowUpRight className="w-4 h-4 text-emerald-600" />
+            <ArrowUpRight className="w-4 h-4 text-emerald-600 shrink-0" />
           </div>
           <p className="text-2xl font-extrabold text-slate-900 mt-1">{fmtUSD(summary.netIncome)}</p>
           <p className="text-[11px] text-slate-500 mt-1">
             {isEs ? 'Bruto:' : 'Gross:'} {fmtUSD(summary.grossIncome)} •{' '}
-            {isEs ? 'Fees:' : 'Fees:'} -{fmtUSD(summary.totalFees)}
+            {isEs ? 'Comisiones:' : 'Fees:'} -{fmtUSD(summary.totalFees)}
           </p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-500 uppercase">
             <span>{isEs ? 'Gastos Operativos' : 'Operating Expenses'}</span>
-            <ArrowDownRight className="w-4 h-4 text-rose-600" />
+            <ArrowDownRight className="w-4 h-4 text-rose-600 shrink-0" />
           </div>
           <p className="text-2xl font-extrabold text-rose-700 mt-1">
             {fmtUSD(summary.totalExpenses)}
@@ -644,9 +732,9 @@ export function AdminFinanzasClient({
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-500 uppercase">
             <span>{isEs ? 'Utilidad Neta' : 'Net Profit'}</span>
-            <Wallet className="w-4 h-4 text-sky-600" />
+            <Wallet className="w-4 h-4 text-sky-600 shrink-0" />
           </div>
           <p
             className={`text-2xl font-extrabold mt-1 ${
@@ -661,10 +749,10 @@ export function AdminFinanzasClient({
           </p>
         </div>
 
-        <div className="bg-white border border-amber-200 bg-amber-50/40 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-amber-800 uppercase">
+        <div className="border border-amber-200 bg-amber-50/40 rounded-xl p-4 shadow-xs">
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-amber-800 uppercase">
             <span>{isEs ? 'Reserva Impuestos IRS' : 'IRS Tax Reserve'}</span>
-            <PiggyBank className="w-4 h-4 text-amber-600" />
+            <PiggyBank className="w-4 h-4 text-amber-600 shrink-0" />
           </div>
           <p className="text-2xl font-extrabold text-amber-900 mt-1">
             {fmtUSD(summary.taxReserve)}
@@ -677,7 +765,10 @@ export function AdminFinanzasClient({
               max={50}
               step={0.5}
               value={taxRate}
-              onChange={(e) => setTaxRate(Math.max(0, Number(e.target.value) || 0))}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                setTaxRate(Number.isFinite(n) ? Math.min(50, Math.max(0, n)) : 0);
+              }}
               className="w-14 px-1.5 py-0.5 rounded border border-amber-300 bg-white text-xs font-bold text-slate-900"
             />
             <span>%</span>
@@ -685,46 +776,47 @@ export function AdminFinanzasClient({
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-sky-700 uppercase">
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-sky-700 uppercase">
             <span>LeadRadar Live</span>
-            <FileSpreadsheet className="w-4 h-4 text-sky-600" />
+            <FileSpreadsheet className="w-4 h-4 text-sky-600 shrink-0" />
           </div>
           <p className="text-2xl font-extrabold text-slate-900 mt-1">
-            {liveMetrics.activeSubscriptions}{' '}
+            {metrics.activeSubscriptions}{' '}
             <span className="text-xs font-semibold text-slate-500">
-              {isEs ? 'suscripciones' : 'active subs'}
+              {subCountLabel(metrics.activeSubscriptions)}
             </span>
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            {liveMetrics.verifiedContractors} / {liveMetrics.totalContractors}{' '}
+            {metrics.verifiedContractors} / {metrics.totalContractors}{' '}
             {isEs ? 'contratistas verificados' : 'verified contractors'}
           </p>
         </div>
 
         <div className="bg-white border border-indigo-200/80 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-indigo-700 uppercase">
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-indigo-700 uppercase">
             <span>ApexBid Live</span>
-            <Smartphone className="w-4 h-4 text-indigo-600" />
+            <Smartphone className="w-4 h-4 text-indigo-600 shrink-0" />
           </div>
           <p className="text-2xl font-extrabold text-slate-900 mt-1">
-            {liveMetrics.apexBidActiveSubs ?? 0}{' '}
+            {apexSubsCount}{' '}
             <span className="text-xs font-semibold text-slate-500">
-              {isEs ? 'suscripciones' : 'active subs'}
+              {subCountLabel(apexSubsCount)}
             </span>
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            MRR {isEs ? 'neto:' : 'net:'} {fmtUSD(liveMetrics.apexBidMrrNet ?? 0)}
+            MRR {isEs ? 'neto:' : 'net:'} {fmtUSD(metrics.apexBidMrrNet ?? 0)}
           </p>
         </div>
       </div>
 
-      {/* Grafica Mensual + Desglose por Proyecto */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                {isEs ? 'Flujo Mensual: Ingresos Netos vs. Gastos' : 'Monthly Cash Flow: Net Income vs. Expenses'}
+                {isEs
+                  ? 'Flujo Mensual: Ingresos Netos vs. Gastos'
+                  : 'Monthly Cash Flow: Net Income vs. Expenses'}
               </h2>
               <p className="text-xs text-slate-500">
                 {isEs ? 'Últimos 6 meses con actividad registrada' : 'Last 6 active months'}
@@ -757,12 +849,12 @@ export function AdminFinanzasClient({
                   <div key={m.month} className="flex flex-col items-center gap-2">
                     <div className="w-full h-36 flex items-end justify-center gap-1.5 border-b border-slate-200 pb-1">
                       <div
-                        title={`Ingresos: ${fmtUSD(m.netIncome)}`}
+                        title={`${isEs ? 'Ingresos' : 'Income'}: ${fmtUSD(m.netIncome)}`}
                         style={{ height: `${Math.max(incPct, m.netIncome > 0 ? 6 : 0)}%` }}
                         className="w-5 rounded-t bg-emerald-500 transition-all"
                       />
                       <div
-                        title={`Gastos: ${fmtUSD(m.expenses)}`}
+                        title={`${isEs ? 'Gastos' : 'Expenses'}: ${fmtUSD(m.expenses)}`}
                         style={{ height: `${Math.max(expPct, m.expenses > 0 ? 6 : 0)}%` }}
                         className="w-5 rounded-t bg-rose-500 transition-all"
                       />
@@ -775,7 +867,6 @@ export function AdminFinanzasClient({
           )}
         </div>
 
-        {/* Rentabilidad por Centro de Costo */}
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
           <h2 className="text-base font-bold text-slate-900">
             {isEs ? 'Resultado por Proyecto' : 'Profit & Loss by Project'}
@@ -811,18 +902,16 @@ export function AdminFinanzasClient({
         </div>
       </div>
 
-      {/* Formularios: Registro Rapido + Importador CSV + Punto de Equilibrio */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Registro Individual */}
         <form
           onSubmit={handleAddTransaction}
           className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-slate-900">
               {isEs ? 'Registrar Movimiento Contable' : 'Record Ledger Transaction'}
             </h2>
-            <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-bold">
+            <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-bold shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -870,11 +959,7 @@ export function AdminFinanzasClient({
               </label>
               <select
                 value={costCenter}
-                onChange={(e) =>
-                  setCostCenter(
-                    e.target.value as '00-GENERAL-LLC' | '01-APEXBID' | '02-LEADRADAR'
-                  )
-                }
+                onChange={(e) => setCostCenter(e.target.value as CostCenterKey)}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
               >
                 <option value="02-LEADRADAR">02 • LeadRadar Miami</option>
@@ -903,9 +988,9 @@ export function AdminFinanzasClient({
               >
                 <option value="stripe">Stripe (2.9% + $0.30)</option>
                 <option value="google_play">Google Play Billing (15%)</option>
-                <option value="bank">Cuenta Bancaria LLC</option>
-                <option value="card">Tarjeta Comercial LLC</option>
-                <option value="other">Otro</option>
+                <option value="bank">{isEs ? 'Cuenta Bancaria LLC' : 'LLC Bank Account'}</option>
+                <option value="card">{isEs ? 'Tarjeta Comercial LLC' : 'LLC Business Card'}</option>
+                <option value="other">{isEs ? 'Otro' : 'Other'}</option>
               </select>
             </div>
           </div>
@@ -918,9 +1003,14 @@ export function AdminFinanzasClient({
               <input
                 type="text"
                 required
+                maxLength={80}
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                placeholder="Suscripci?n, Google Ads, Sunbiz, Gemini API..."
+                placeholder={
+                  isEs
+                    ? 'Suscripción, Google Ads, Sunbiz, Gemini API...'
+                    : 'Subscription, Google Ads, Sunbiz, Gemini API...'
+                }
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
               />
             </div>
@@ -932,6 +1022,8 @@ export function AdminFinanzasClient({
               <input
                 type="text"
                 required
+                minLength={2}
+                maxLength={240}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={
@@ -953,6 +1045,7 @@ export function AdminFinanzasClient({
                 type="number"
                 step="0.01"
                 min="0.01"
+                max="1000000"
                 required
                 value={grossAmount}
                 onChange={(e) => {
@@ -992,6 +1085,7 @@ export function AdminFinanzasClient({
                 type="number"
                 step="0.01"
                 min="0"
+                max="100000"
                 disabled={txType === 'expense'}
                 value={feeAmount}
                 onChange={(e) => {
@@ -1008,6 +1102,7 @@ export function AdminFinanzasClient({
               </label>
               <input
                 type="text"
+                maxLength={160}
                 value={externalRef}
                 onChange={(e) => setExternalRef(e.target.value)}
                 placeholder="ch_3Qx... / GPA.33..."
@@ -1022,17 +1117,16 @@ export function AdminFinanzasClient({
               disabled={busy}
               className="inline-flex items-center gap-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-4 py-2.5 text-xs font-bold transition disabled:opacity-50"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 shrink-0" />
               {isEs ? 'Guardar Movimiento' : 'Save Transaction'}
             </button>
           </div>
         </form>
 
-        {/* Importador CSV + Calculadoras Break-Even */}
         <div className="space-y-4">
           <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-3">
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Upload className="w-4 h-4 text-sky-600" />
+              <Upload className="w-4 h-4 text-sky-600 shrink-0" />
               {isEs ? 'Importar Reporte CSV' : 'Import CSV Statement'}
             </h2>
             <p className="text-xs text-slate-500">
@@ -1054,16 +1148,12 @@ export function AdminFinanzasClient({
               >
                 <option value="stripe">Stripe CSV</option>
                 <option value="google_play">Google Play CSV</option>
-                <option value="bank">Banco LLC CSV</option>
+                <option value="bank">{isEs ? 'Banco LLC CSV' : 'LLC Bank CSV'}</option>
               </select>
 
               <select
                 value={csvDefaultCenter}
-                onChange={(e) =>
-                  setCsvDefaultCenter(
-                    e.target.value as '00-GENERAL-LLC' | '01-APEXBID' | '02-LEADRADAR'
-                  )
-                }
+                onChange={(e) => setCsvDefaultCenter(e.target.value as CostCenterKey)}
                 className="rounded-lg border border-slate-300 px-2.5 py-2 text-slate-800 font-medium"
               >
                 <option value="02-LEADRADAR">02 • LeadRadar</option>
@@ -1083,31 +1173,31 @@ export function AdminFinanzasClient({
               type="button"
               disabled={busy}
               onClick={() => fileInputRef.current?.click()}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 px-3 py-2 text-xs font-bold transition"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 px-3 py-2 text-xs font-bold transition disabled:opacity-50"
             >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
               {isEs ? 'Seleccionar archivo .CSV' : 'Choose .CSV file'}
             </button>
           </div>
 
-          {/* Break-Even Rapido */}
           <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-3">
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Calculator className="w-4 h-4 text-indigo-600" />
+              <Calculator className="w-4 h-4 text-indigo-600 shrink-0" />
               {isEs ? 'Punto de Equilibrio (Mensual)' : 'Monthly Break-Even Target'}
             </h2>
 
             <div className="p-3 rounded-lg bg-sky-50/70 border border-sky-200/80 space-y-1.5 text-xs">
-              <div className="flex justify-between font-bold text-sky-950">
+              <div className="flex justify-between gap-2 font-bold text-sky-950">
                 <span>LeadRadar Miami (Stripe)</span>
-                <span>
-                  {leadRadarSubsNeeded} {isEs ? 'clientes' : 'subs'}
+                <span className="whitespace-nowrap">
+                  {leadRadarSubsNeeded} {clientCountLabel(leadRadarSubsNeeded)}
                 </span>
               </div>
-              <div className="flex items-center gap-2 text-[11px] text-slate-600">
-                <span>Costo $/mes:</span>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+                <span>{isEs ? 'Costo $/mes:' : 'Cost $/mo:'}</span>
                 <input
                   type="number"
+                  min={1}
                   value={leadRadarFixedCost}
                   onChange={(e) => setLeadRadarFixedCost(Math.max(1, Number(e.target.value) || 1))}
                   className="w-16 px-1.5 py-0.5 rounded border border-slate-300 bg-white font-semibold"
@@ -1115,6 +1205,8 @@ export function AdminFinanzasClient({
                 <span>Plan $:</span>
                 <input
                   type="number"
+                  min={1}
+                  step="0.01"
                   value={leadRadarPlanPrice}
                   onChange={(e) => setLeadRadarPlanPrice(Math.max(1, Number(e.target.value) || 1))}
                   className="w-16 px-1.5 py-0.5 rounded border border-slate-300 bg-white font-semibold"
@@ -1123,16 +1215,17 @@ export function AdminFinanzasClient({
             </div>
 
             <div className="p-3 rounded-lg bg-indigo-50/70 border border-indigo-200/80 space-y-1.5 text-xs">
-              <div className="flex justify-between font-bold text-indigo-950">
+              <div className="flex justify-between gap-2 font-bold text-indigo-950">
                 <span>ApexBid (Google Play 15%)</span>
-                <span>
-                  {apexBidSubsNeeded} {isEs ? 'clientes' : 'subs'}
+                <span className="whitespace-nowrap">
+                  {apexBidSubsNeeded} {clientCountLabel(apexBidSubsNeeded)}
                 </span>
               </div>
-              <div className="flex items-center gap-2 text-[11px] text-slate-600">
-                <span>Costo $/mes:</span>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+                <span>{isEs ? 'Costo $/mes:' : 'Cost $/mo:'}</span>
                 <input
                   type="number"
+                  min={1}
                   value={apexBidFixedCost}
                   onChange={(e) => setApexBidFixedCost(Math.max(1, Number(e.target.value) || 1))}
                   className="w-16 px-1.5 py-0.5 rounded border border-slate-300 bg-white font-semibold"
@@ -1140,6 +1233,7 @@ export function AdminFinanzasClient({
                 <span>Plan $:</span>
                 <input
                   type="number"
+                  min={1}
                   step="0.01"
                   value={apexBidPlanPrice}
                   onChange={(e) => setApexBidPlanPrice(Math.max(1, Number(e.target.value) || 1))}
@@ -1151,7 +1245,6 @@ export function AdminFinanzasClient({
         </div>
       </div>
 
-      {/* Tabla de Libro Contable */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-900">
@@ -1165,14 +1258,14 @@ export function AdminFinanzasClient({
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase">
               <tr>
-                <th className="px-4 py-3">{isEs ? 'Fecha' : 'Date'}</th>
-                <th className="px-4 py-3">{isEs ? 'Proyecto' : 'Project'}</th>
+                <th className="px-4 py-3 whitespace-nowrap">{isEs ? 'Fecha' : 'Date'}</th>
+                <th className="px-4 py-3 whitespace-nowrap">{isEs ? 'Proyecto' : 'Project'}</th>
                 <th className="px-4 py-3">{isEs ? 'Concepto / Categoría' : 'Description / Category'}</th>
-                <th className="px-4 py-3">{isEs ? 'Canal' : 'Channel'}</th>
-                <th className="px-4 py-3 text-right">{isEs ? 'Bruto' : 'Gross'}</th>
-                <th className="px-4 py-3 text-right">{isEs ? 'Comisión' : 'Fee'}</th>
-                <th className="px-4 py-3 text-right">{isEs ? 'Neto' : 'Net'}</th>
-                <th className="px-4 py-3 text-right">{isEs ? 'Acción' : 'Action'}</th>
+                <th className="px-4 py-3 whitespace-nowrap">{isEs ? 'Canal' : 'Channel'}</th>
+                <th className="px-4 py-3 text-right whitespace-nowrap">{isEs ? 'Bruto' : 'Gross'}</th>
+                <th className="px-4 py-3 text-right whitespace-nowrap">{isEs ? 'Comisión' : 'Fee'}</th>
+                <th className="px-4 py-3 text-right whitespace-nowrap">{isEs ? 'Neto' : 'Net'}</th>
+                <th className="px-4 py-3 text-right whitespace-nowrap">{isEs ? 'Acción' : 'Action'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -1187,6 +1280,9 @@ export function AdminFinanzasClient({
               ) : (
                 filteredTransactions.map((tx) => {
                   const isInc = tx.tx_type === 'income';
+                  const badgeStyle = Object.hasOwn(COST_CENTER_LABELS, tx.cost_center)
+                    ? COST_CENTER_LABELS[tx.cost_center].badge
+                    : 'bg-slate-100 text-slate-800 border-slate-200';
                   return (
                     <tr key={tx.id} className="hover:bg-slate-50">
                       <td className="px-4 py-3 font-mono text-slate-700 whitespace-nowrap">
@@ -1194,9 +1290,7 @@ export function AdminFinanzasClient({
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
-                            COST_CENTER_LABELS[tx.cost_center].badge
-                          }`}
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${badgeStyle}`}
                         >
                           {tx.cost_center}
                         </span>
@@ -1208,7 +1302,7 @@ export function AdminFinanzasClient({
                           {tx.external_ref ? ` • Ref: ${tx.external_ref}` : ''}
                         </p>
                       </td>
-                      <td className="px-4 py-3 uppercase text-[11px] font-semibold text-slate-600">
+                      <td className="px-4 py-3 uppercase text-[11px] font-semibold text-slate-600 whitespace-nowrap">
                         {tx.channel}
                       </td>
                       <td className="px-4 py-3 text-right font-medium text-slate-800 whitespace-nowrap">
@@ -1225,13 +1319,14 @@ export function AdminFinanzasClient({
                         {isInc ? '+' : '-'}
                         {fmtUSD(tx.net_amount)}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => handleDelete(tx.id)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+                          aria-label={isEs ? 'Eliminar movimiento' : 'Delete entry'}
                           title={isEs ? 'Eliminar movimiento' : 'Delete entry'}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition disabled:opacity-50"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

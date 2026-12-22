@@ -15,21 +15,25 @@ export default async function AdminFinanzasPage() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect('/login');
+    redirect('/login?redirectTo=/admin/finanzas');
   }
 
   const adminDb = createAdminClient();
-  const { data: profile } = await adminDb
+  const { data: profile, error: profileError } = await adminDb
     .from('profiles')
     .select('role')
     .eq('id', user.id)
     .maybeSingle();
 
+  if (profileError) {
+    console.error('[LeadRadar] Error consultando rol en AdminFinanzasPage:', profileError.message);
+  }
+
   const appRole = user.app_metadata?.role as string | undefined;
-  const effectiveRole = profile?.role ?? appRole ?? '';
+  const effectiveRole = profileError ? '' : (profile?.role ?? appRole ?? '');
 
   if (effectiveRole !== 'admin') {
-    redirect('/admin');
+    redirect(effectiveRole === 'staff' ? '/admin' : '/portal');
   }
 
   const [txRes, contractorsRes, apexSubsRes] = await Promise.all([
@@ -46,6 +50,16 @@ export default async function AdminFinanzasPage() {
       .from('apexbid_subscriptions')
       .select('id, status, price_usd'),
   ]);
+
+  if (txRes.error) {
+    console.error('[LeadRadar] Error consultando financial_transactions:', txRes.error.message);
+  }
+  if (contractorsRes.error) {
+    console.error('[LeadRadar] Error consultando contractor_profiles:', contractorsRes.error.message);
+  }
+  if (apexSubsRes.error) {
+    console.error('[LeadRadar] Error consultando apexbid_subscriptions:', apexSubsRes.error.message);
+  }
 
   const transactions = (txRes.data ?? []) as FinancialTransactionItem[];
   const contractors = contractorsRes.data ?? [];
