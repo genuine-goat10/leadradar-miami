@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 const translateSchema = z.object({
-  text: z.string().min(1).max(2000),
+  text: z.string().trim().min(1).max(2000),
   targetLang: z.enum(['es', 'en']),
 });
 
@@ -28,6 +28,7 @@ async function translateWithGoogle(text: string, targetLang: 'es' | 'en'): Promi
 
     const res = await fetch(url.toString(), {
       cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
       },
@@ -56,7 +57,10 @@ async function translateWithMyMemory(text: string, targetLang: 'es' | 'en'): Pro
     url.searchParams.set('q', text.slice(0, 500));
     url.searchParams.set('langpair', `${sourceLang}|${targetLang}`);
 
-    const res = await fetch(url.toString(), { cache: 'no-store' });
+    const res = await fetch(url.toString(), {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    });
     if (!res.ok) return null;
 
     const data = await res.json();
@@ -89,9 +93,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
-    const parsed = translateSchema.safeParse(body);
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Solicitud JSON inválida.' }, { status: 400 });
+    }
 
+    const parsed = translateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: 'Solicitud de traducción inválida' }, { status: 400 });
     }
@@ -114,9 +123,7 @@ export async function POST(request: NextRequest) {
       targetLang,
     });
   } catch (err: unknown) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Error al traducir' },
-      { status: 500 }
-    );
+    console.error('[LeadRadar] Error en /api/translate:', err);
+    return NextResponse.json({ error: 'Error al traducir.' }, { status: 500 });
   }
 }
