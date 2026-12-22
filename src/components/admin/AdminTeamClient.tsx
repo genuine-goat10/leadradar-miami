@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/components/LanguageProvider';
-import { ShieldCheck, UserCog, UserPlus, UserMinus, Info } from 'lucide-react';
+import { ShieldCheck, UserCog, UserPlus, UserMinus, Info, Lock } from 'lucide-react';
 
 export interface TeamMemberRow {
   id: string;
@@ -20,12 +20,16 @@ const TEAM_COPY = {
     emailLabel: 'Correo electrónico del usuario registrado',
     emailPlaceholder: 'operador@empresa.com',
     roleLabel: 'Nivel de acceso',
-    roleStaff: 'Operador / Asistente (staff)  •  Gestiona leads y aprueba contratistas',
-    roleAdmin: 'Administrador Principal (admin)  •  Control total, roles y facturación',
+    roleStaffShort: 'Operador (staff) — Leads y contratistas',
+    roleAdminShort: 'Admin Principal (admin) — Control total',
+    roleStaffHint:
+      'Gestiona y publica leads y aprueba contratistas (sin acceso a finanzas, equipo ni eliminación).',
+    roleAdminHint:
+      'Control total sobre leads, contratistas, finanzas LLC, equipo y eliminación de cuentas.',
     assignBtn: 'Asignar rol',
     saving: 'Guardando...',
     infoNote:
-      'El usuario debe tener una cuenta creada en la plataforma antes de asignarle un rol administrativo.',
+      'El usuario debe tener una cuenta registrada y con correo confirmado antes de asignarle un rol administrativo.',
     tableTitle: 'Miembros con acceso al panel',
     colEmail: 'Correo',
     colRole: 'Rol',
@@ -36,10 +40,13 @@ const TEAM_COPY = {
     permAdmin: 'Control total, equipo, cortesías y eliminación',
     permStaff: 'Revisar/publicar leads y aprobar contratistas',
     youBadge: 'Tú',
+    protectedLabel: 'Protegido',
     revokeBtn: 'Revocar acceso',
-    confirmRevoke: '¿Quitar permisos administrativos a este usuario?',
+    confirmRevokePrefix: '¿Quitar permisos administrativos a ',
+    confirmRevokeSuffix: '?',
     errorGeneric: 'No se pudo actualizar el rol.',
     successAssigned: 'Rol actualizado correctamente.',
+    successRevoked: 'Acceso administrativo revocado correctamente.',
   },
   en: {
     title: 'Team & Admin Roles',
@@ -48,12 +55,16 @@ const TEAM_COPY = {
     emailLabel: 'Registered user email',
     emailPlaceholder: 'dispatcher@company.com',
     roleLabel: 'Access level',
-    roleStaff: 'Operator / Dispatcher (staff)  •  Manage leads & verify contractors',
-    roleAdmin: 'Primary Admin (admin)  •  Full control, team roles & billing',
+    roleStaffShort: 'Operator (staff) — Leads & contractors',
+    roleAdminShort: 'Primary Admin (admin) — Full control',
+    roleStaffHint:
+      'Manages and publishes leads and verifies contractors (no access to finances, team roles, or deletion).',
+    roleAdminHint:
+      'Full control over leads, contractors, LLC finances, team roles, and account deletion.',
     assignBtn: 'Assign role',
     saving: 'Saving...',
     infoNote:
-      'The user must already have a registered account on the platform before assigning an admin role.',
+      'The user must already have a registered, email-confirmed account before assigning an admin role.',
     tableTitle: 'Members with panel access',
     colEmail: 'Email',
     colRole: 'Role',
@@ -64,19 +75,24 @@ const TEAM_COPY = {
     permAdmin: 'Full control, team roles, comps & deletion',
     permStaff: 'Review/publish leads & verify contractors',
     youBadge: 'You',
+    protectedLabel: 'Protected',
     revokeBtn: 'Revoke access',
-    confirmRevoke: 'Remove administrative access for this user?',
+    confirmRevokePrefix: 'Remove administrative access for ',
+    confirmRevokeSuffix: '?',
     errorGeneric: 'Could not update role.',
     successAssigned: 'Role updated successfully.',
+    successRevoked: 'Administrative access revoked successfully.',
   },
 } as const;
 
 export function AdminTeamClient({
   members,
   currentUserEmail,
+  currentUserId,
 }: {
   members: TeamMemberRow[];
   currentUserEmail: string;
+  currentUserId?: string;
 }) {
   const router = useRouter();
   const { lang } = useLanguage();
@@ -88,7 +104,11 @@ export function AdminTeamClient({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  async function submitRoleChange(targetEmail: string, targetRole: 'admin' | 'staff' | 'contractor') {
+  async function submitRoleChange(
+    targetEmail: string,
+    targetRole: 'admin' | 'staff' | 'contractor',
+    clearInput: boolean
+  ) {
     setBusy(true);
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -98,11 +118,13 @@ export function AdminTeamClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: targetEmail, role: targetRole }),
       });
-      const data = await res.json();
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(data.error || t.errorGeneric);
 
-      setEmail('');
-      setSuccessMsg(t.successAssigned);
+      if (clearInput) {
+        setEmail('');
+      }
+      setSuccessMsg(targetRole === 'contractor' ? t.successRevoked : t.successAssigned);
       router.refresh();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : t.errorGeneric);
@@ -113,13 +135,17 @@ export function AdminTeamClient({
 
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!email.trim()) return;
-    await submitRoleChange(email.trim(), role);
+    const cleaned = email.trim();
+    if (!cleaned) return;
+    await submitRoleChange(cleaned, role, true);
   }
 
   async function handleRevoke(memberEmail: string) {
-    if (!window.confirm(t.confirmRevoke)) return;
-    await submitRoleChange(memberEmail, 'contractor');
+    const confirmed = window.confirm(
+      `${t.confirmRevokePrefix}${memberEmail}${t.confirmRevokeSuffix}`
+    );
+    if (!confirmed) return;
+    await submitRoleChange(memberEmail, 'contractor', false);
   }
 
   return (
@@ -146,17 +172,22 @@ export function AdminTeamClient({
         className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-4"
       >
         <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-          <UserPlus className="w-4 h-4 text-sky-600" />
+          <UserPlus className="w-4 h-4 text-sky-600 shrink-0" />
           {t.formTitle}
         </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label
+              htmlFor="team-member-email"
+              className="block text-xs font-semibold text-slate-700 mb-1.5"
+            >
               {t.emailLabel}
             </label>
             <input
+              id="team-member-email"
               type="email"
+              autoComplete="off"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -166,30 +197,37 @@ export function AdminTeamClient({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label
+              htmlFor="team-member-role"
+              className="block text-xs font-semibold text-slate-700 mb-1.5"
+            >
               {t.roleLabel}
             </label>
             <select
+              id="team-member-role"
               value={role}
               onChange={(e) => setRole(e.target.value as 'staff' | 'admin')}
               className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-sky-600"
             >
-              <option value="staff">{t.roleStaff}</option>
-              <option value="admin">{t.roleAdmin}</option>
+              <option value="staff">{t.roleStaffShort}</option>
+              <option value="admin">{t.roleAdminShort}</option>
             </select>
+            <p className="mt-1.5 text-[11px] text-slate-500 leading-snug">
+              {role === 'admin' ? t.roleAdminHint : t.roleStaffHint}
+            </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <p className="text-xs text-slate-500 flex items-center gap-1.5">
             <Info className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-            {t.infoNote}
+            <span>{t.infoNote}</span>
           </p>
 
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex items-center gap-2 bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition disabled:opacity-50"
+            className="inline-flex items-center gap-2 bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition disabled:opacity-50 whitespace-nowrap"
           >
             {busy ? t.saving : t.assignBtn}
           </button>
@@ -206,19 +244,23 @@ export function AdminTeamClient({
             <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
               <tr>
                 <th className="px-4 py-3">{t.colEmail}</th>
-                <th className="px-4 py-3">{t.colRole}</th>
+                <th className="px-4 py-3 whitespace-nowrap">{t.colRole}</th>
                 <th className="px-4 py-3">{t.colPermissions}</th>
-                <th className="px-4 py-3 text-right">{t.colAction}</th>
+                <th className="px-4 py-3 text-right whitespace-nowrap">{t.colAction}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {members.map((m) => {
-                const isSelf = m.email?.toLowerCase() === currentUserEmail.toLowerCase();
+                const isSelf = Boolean(
+                  (currentUserId && m.id === currentUserId) ||
+                    (currentUserEmail &&
+                      (m.email ?? '').toLowerCase() === currentUserEmail.toLowerCase())
+                );
                 const isAdmin = m.role === 'admin';
 
                 return (
                   <tr key={m.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium text-slate-900">
+                    <td className="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">
                       {m.email}
                       {isSelf && (
                         <span className="ml-2 text-[11px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-semibold">
@@ -229,12 +271,12 @@ export function AdminTeamClient({
                     <td className="px-4 py-3 whitespace-nowrap">
                       {isAdmin ? (
                         <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900">
-                          <ShieldCheck className="w-3.5 h-3.5 text-sky-600" />
+                          <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                           {t.badgeAdmin}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                          <UserCog className="w-3.5 h-3.5 text-amber-600" />
+                          <UserCog className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                           {t.badgeStaff}
                         </span>
                       )}
@@ -243,14 +285,19 @@ export function AdminTeamClient({
                       {isAdmin ? t.permAdmin : t.permStaff}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                      {!isSelf && (
+                      {isSelf ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400">
+                          <Lock className="w-3.5 h-3.5 shrink-0" />
+                          {t.protectedLabel}
+                        </span>
+                      ) : (
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => handleRevoke(m.email)}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition disabled:opacity-50"
                         >
-                          <UserMinus className="w-3.5 h-3.5" />
+                          <UserMinus className="w-3.5 h-3.5 shrink-0" />
                           {t.revokeBtn}
                         </button>
                       )}
